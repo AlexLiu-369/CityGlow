@@ -1135,6 +1135,7 @@ function createLiveMap(){
     center:[mapView.center.lng,mapView.center.lat],
     zoom:mapView.zoom,
     minZoom:9.18,maxZoom:18,
+    maxBounds:[[25.85,52.85],[28.95,54.70]],
     attributionControl:false,
     /* North-up always: cluster projection, fan-out and label
        staging all assume it; the compass button reports 正北. */
