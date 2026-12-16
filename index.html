@@ -22,7 +22,7 @@
      line 1 blue, line 2 red, line 3 green), outside the five-colour brand. */
   --metro-1:#0F6CBD; --metro-2:#CE1126; --metro-3:#007A3D;
   --line:rgba(217,169,46,.75);
-  /* Main-button shadow （定版）: tight to the edge — small range,
+  /* Main-button shadow （设计规范）: tight to the edge — small range,
      clearly visible. Short offset + narrow blur, deeper tone,
      instead of a wide faint wash. Markers/small controls keep
      their own shadows and are untouched by this. */
@@ -32,7 +32,7 @@
      and --gap from its neighbours, so no two containers overlap or peek
      out from behind each other (desktop; mobile uses 8px for both). */
   --edge:12px; --gap:12px;
-  /* Desktop bottom row, one shared height （定版）: the setting
+  /* Desktop bottom row, one shared height （设计规范）: the setting
      trio (left), the 地图/图鉴 mode bar (centre) and the six map
      tools (right) all stand --bottom-h tall on the same bottom
      edge, so their top edges and visual centres line up. The
@@ -43,7 +43,7 @@
      never crowd the centred mode bar; tablet/phone keep their
      own already-unified heights further down. */
   --bottom-h:54px; --tool:var(--bottom-h);
-  /* Control-button outline （定版：PC 与平板轮廓统一）: one rounded-
+  /* Control-button outline （设计规范：PC 与平板轮廓统一）: one rounded-
      rectangle radius for the standalone bottom-row buttons — the
      setting trio and the six map tools — on PC and tablet alike.
      Rounded rectangle over circle because the PC trio carries text
@@ -56,16 +56,16 @@
   --btn-r:14px;
   /* Brand plate height, fixed so the label rail below it can sit
      exactly one --gap under the plate: the plate then breathes the
-     same --edge/--gap on all four sides （定版：铭牌四周等宽） —
+     same --edge/--gap on all four sides （设计规范：铭牌四周等宽） —
      top/left --edge, search box --gap to its right, 全部标签 row
      --gap below. */
   --brand-h:74px;
-  /* Detail postcard lane （位置精修， 定版）: the card hugs
+  /* Detail postcard lane （位置精修， 设计规范）: the card hugs
      the right edge — 14px from it, shifted right into where the
      red box sits. The four setting buttons （中文/主题/关于/数据
-     来源） moved to the bottom-left lane (定版）, so the card top
+     来源） moved to the bottom-left lane (设计规范）, so the card top
      rises to align with the top bar's top edge (--edge). The map tools now
-     lie in a horizontal row along the bottom-right (定版）, in
+     lie in a horizontal row along the bottom-right (设计规范）, in
      the same bottom lane as the mode bar, so the card stretches
      down to one gap above that lane (16px bottom + 54px mode
      bar) and a long card scrolls inside itself instead of
@@ -77,7 +77,7 @@
   --detail-top:var(--edge);
   --detail-bottom:calc(16px + var(--bottom-h) + var(--gap));
 }
-/* Night surfaces lifted ~10% in lightness （定版：夜版整体明亮度
+/* Night surfaces lifted ~10% in lightness （设计规范：夜版整体明亮度
    上调 10%) over the 绯红夜曲 scheme values (#202020/#292929):
    bg #242424, pane #2E2E2E, pane2 and muted follow. */
 body.night{
@@ -117,7 +117,7 @@ body.map-live #staticMap{display:none}
    Water keeps a blue-grey cast against the parks' green, so the
    Svisloch never melts into its banks. Canvas label colours are
    filtered too; LBL_GROUPS pre-compensates avenue/square.
-   Night 绯红夜曲： invert chain. After the +10% lift （定版） the
+   Night 绯红夜曲： invert chain. After the +10% lift （设计规范） the
    light points still blazed against a near-black base — contrast
    too harsh, 不和谐 . So the base rises again and softens:
    invert eased .905->.875 (lifts the pale land/parks/water most,
@@ -150,7 +150,7 @@ body.night #map canvas,body.night .static-stage img{filter:invert(.875) hue-rota
 .brand{display:flex;align-items:center;flex:none;height:var(--brand-h);padding:10px 22px 11px;color:#F7F5EF;
   background:linear-gradient(135deg,#A63D49 0%,var(--brand-red) 55%,#7E2E39 100%);
   border:1.5px solid var(--gold);box-shadow:0 4px 11px rgba(112,43,51,.52),0 1px 3px rgba(112,43,51,.36),inset 0 0 0 1px rgba(242,204,96,.35)}
-/* Wordmark （定版）: no circle-star mark. CityGlow (capital G) sets
+/* Wordmark （设计规范）: no circle-star mark. CityGlow (capital G) sets
    the measure; the whole 明斯克·城市光标 line justifies to exactly
    that width at its own smaller size — 光标 included, no exception.
    Only the blinking cursor symbol _ sits outside the measure.
@@ -160,7 +160,7 @@ body.night #map canvas,body.night .static-stage img{filter:invert(.875) hue-rota
 .brand-zh{display:contents;font-family:var(--serif);font-size:13.5px;font-weight:700;line-height:1.35;color:rgba(247,245,239,.94)}
 .brand-eq{grid-column:1;text-align:justify;text-align-last:justify}
 .brand-cursor{grid-column:2}
-/* Cursor bar a touch thicker (定版）: symmetric gold shadows fatten
+/* Cursor bar a touch thicker (设计规范）: symmetric gold shadows fatten
    the underscore vertically without moving it. */
 .cursor{display:inline-block;color:var(--gold);font-weight:900;
   text-shadow:0 .05em 0 var(--gold),0 -.05em 0 var(--gold);
@@ -183,14 +183,14 @@ body.night #map canvas,body.night .static-stage img{filter:invert(.875) hue-rota
 .results .rr{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .results .empty{padding:16px;text-align:center;color:var(--muted);font-size:14px}
 .actions{display:flex;gap:9px;flex:none}
-/* Bottom-left buttons, slimmed （定版）: language reads 中/Р with the
+/* Bottom-left buttons, slimmed （设计规范）: language reads 中/Р with the
    current language lit red, day/night is icon only, 关于 stands alone
    (版权与地图署名 live inside the 关于 modal). Full wording stays in the
    hover tips (title/aria-label, set in applyLang/applyTheme). */
 .actbtn{border:1px solid var(--line);background:var(--pane);box-shadow:var(--shadow);border-radius:var(--btn-r);min-width:0;min-height:var(--bottom-h);padding:6px 15px;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .actbtn span{white-space:nowrap}
 .actbtn:hover{border-color:var(--gold-line)}
-/* PC bottom lane, equal widths within each group （定版：左三钮彼此
+/* PC bottom lane, equal widths within each group （设计规范：左三钮彼此
    等宽、右六个小功能图标彼此等宽，看上去更舒服）: the right
    tools already share one square size (--tool), so the left three
    get one fixed width instead of sizing to their labels （中/Р vs
@@ -215,14 +215,14 @@ body.night #langBtn .lp.cur{color:#E8A0A8}
 #themeBtn{padding:6px 13px}
 #themeBtn span{font-size:19px;line-height:1}
 /* Left label rail: one integrated 全部标签 pill — same pill shape
-   as before, sized by its own slot rule （定版字槽：加号左边为
+   as before, sized by its own slot rule （设计规范字槽：加号左边为
    四位汉字 + 五位数字）, with the circular ＋/− toggle (hover tip
    展开/收起） inside its right end, position unchanged, instead of
    floating beside it. Collapsed, only
    that head pill shows; expanded, the
    精选 independent filter sits first, then the nine category
    labels （餐饮/住宿/交通/游览/购物/娱乐/学校/办事/精选） in the
-   same chip style — no separate 专题图层 box. Classification has
+   same chip style — no separate topic-layer panel. Classification has
    exactly two levels: the eight categories and their 56 level-2
    subcategories, indented under the selected category — and the
    rail stops there. Descriptive tags never appear in navigation;
@@ -237,7 +237,7 @@ body.night #langBtn .lp.cur{color:#E8A0A8}
   /* Slot width = left-of-＋ content （图标 + 四位汉字槽 + 五位数字槽）
      + the ＋ segment. This is the pill's floor: syncHeadWidth()
      then stretches pill and brand plate to one shared width
-     （定版：两个按钮等宽对齐） — whichever of the plate's natural
+     （设计规范：两个按钮等宽对齐） — whichever of the plate's natural
      width and this slot width is wider — so the ＋ moves right
      with the pill's edge and the count keeps its place. */
   width:calc(var(--pl) + var(--ic) + var(--gp) + var(--allname)
@@ -258,7 +258,7 @@ body.lang-ru .cats-head{--allname:5.2em}
 .all-main:hover .cdot{transform:scale(1.12)}
 .cats-head .cdot svg{width:var(--icsvg);height:var(--icsvg)}
 .cats-head .cname{width:var(--allname);flex:none;overflow:hidden;text-overflow:ellipsis}
-/* The count stays pinned right after the name slot （定版：字的位置
+/* The count stays pinned right after the name slot （设计规范：字的位置
    不改变）: when the pill stretches to the brand plate's width,
    the extra room opens between the count and the ＋/− toggle,
    which rides the pill's right end — breathing space, not a
@@ -302,7 +302,7 @@ html.touch-input .rail-toggle:focus-visible::after{opacity:0}
 body.atlas-on .rail-body{max-height:calc(100dvh - 230px)}
 .rail-sep{flex:none;width:46px;height:1px;margin:2px 0 2px 14px;
   background:linear-gradient(90deg,var(--gold-line),transparent)}
-/* Uniform label width （定版字槽，三端同一规则）: circular icon +
+/* Uniform label width （设计规范字槽，三端同一规则）: circular icon +
    a three-hanzi name slot + a four-digit slot, right aligned.
    Level-2 pills take a five-hanzi slot (below); 全部标签 takes
    four hanzi + five digits left of its ＋ (above). The reserved
@@ -341,7 +341,7 @@ body.lang-ru .chip{--name:7em}
    into the reserved name space, right edge still aligned. */
 .chip.soon .n{width:auto;letter-spacing:.04em}
 /* Level-2 subcategory buttons: indented under their category, a
-   gold dot instead of the round icon. Uniform width （定版字槽）:
+   gold dot instead of the round icon. Uniform width （设计规范字槽）:
    gold dot + a five-hanzi name slot + a four-digit count slot,
    every level-2 pill the same length. Russian names run longer,
    so its name slot widens and the pills stay uniform. */
@@ -363,7 +363,7 @@ body.night .detail .topichip{color:#E8A0A8;border-color:#AE404C}
 .detail .topichip svg{width:14px;height:14px}
 .detail .topichip.on{background:var(--red);color:#FFFDF8;border-color:var(--gold)}
 .bottomleft{position:absolute;z-index:24;left:var(--edge);bottom:16px;display:flex;gap:var(--gap);align-items:center}
-/* OSM credit （定版）: bare text tight in the top-right corner, on
+/* OSM credit （设计规范）: bare text tight in the top-right corner, on
    the same layer as the top bar (z-index 30) — a fully transparent
    container, no border, no shadow, no backing plate. It sits in
    the top margin strip above the search box / detail card, so
@@ -384,7 +384,7 @@ body.night .detail .topichip{color:#E8A0A8;border-color:#AE404C}
 .modebar .aboutBtn{display:none}
 .tools{position:absolute;z-index:25;right:var(--edge);bottom:16px;display:flex;flex-direction:row;align-items:center;gap:8px;transition:opacity .25s ease,visibility .25s}
 /* One horizontal tool row along the bottom-right for both map
-   paths （定版）: zoom +/-, compass, locate, reset, fullscreen,
+   paths （设计规范）: zoom +/-, compass, locate, reset, fullscreen,
    sharing the mode bar's bottom lane so the detail card above
    it can stretch down to that lane. */
 body.atlas-on .tools{opacity:0;visibility:hidden;pointer-events:none}
@@ -517,13 +517,13 @@ body.map-live #liveClusters{display:block}
 #liveClusters .cluster{pointer-events:auto}
 body.atlas-on #liveClusters{display:none}
 .mk.sel{background:var(--brand-red)!important;border-color:var(--gold);transform:translate(var(--fan-x,0px),var(--fan-y,0px)) scale(calc(max(var(--mks,1),1)*1.16));box-shadow:0 0 0 2px rgba(242,204,96,.8),0 0 0 6px rgba(150,54,64,.16),0 8px 24px rgba(150,54,64,.5)}
-/* Night light points （定版：光点明亮度降低、与提亮的底版和谐）:
+/* Night light points （设计规范：光点明亮度降低、与提亮的底版和谐）:
    cluster bubbles, place markers and metro discs share one dimmed
    warm-parchment face (#E2D6BE, down from porcelain #FFF8E8) with a
    muted gold ring and thinned halo, so a field of them glows like
    lanterns over the lifted basemap instead of glaring white.
    Big-count bubbles keep the red face, deepened a step; density
-   dots sit a touch brighter (#A63D49, 定版：红色稍微亮一点） and
+   dots sit a touch brighter (#A63D49, 设计规范：红色稍微亮一点） and
    lose most of their gold ring. The
    selected marker stays the one bright focal point, its ripple
    ring softened to match. Day rules above are untouched. */
@@ -947,7 +947,7 @@ body.night .modal .brandline{color:#E8A0A8}
 .modal p,.modal li{font-size:14.5px;line-height:1.8}
 .modal ul{padding-left:19px;margin:8px 0}
 .modal a{color:var(--red);text-underline-offset:2px}
-/* About emblem （定版：外发光 + 投影，跃然纸上）: a warm gold halo
+/* About emblem （设计规范：外发光 + 投影，跃然纸上）: a warm gold halo
    breathing out from the frame, a double gold rim like the verified
    credential box, and a soft warm projection cast down onto the
    paper — contact shadow tight under the edge, ambient shadow
@@ -1091,7 +1091,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .dhead{height:126px;border-radius:18px 18px 0 0}
   .dbody{padding:14px 16px 16px}
 }
-/* 图例双排（定版：iPad、手机都与 PC 一样双排显示）。
+/* 图例双排（设计规范：iPad、手机都与 PC 一样双排显示）。
    旧规则挂在 max-width:760px 的手机块里把图例压成
    单列，现已撤掉：三端一律沿用上面的 1fr 1fr 双列。
    手机窄屏只收紧字号与间距，俄文长词
@@ -1104,7 +1104,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .legend .n{font-size:11.5px;white-space:nowrap}
 }
 /* ================================================================
-   控件块：顶层按钮逻辑重排 （定版方案）
+   控件块：顶层按钮逻辑重排 （设计规范方案）
    Desktop (wide landscape) keeps its established layout above.
    Tablet portrait and phone portrait share one logical grouping
    instead of the desktop layout hard-shrunk (the old phone stack
@@ -1112,7 +1112,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
      身份组  brand plate + search, one row at the top;
      筛选组  全部标签 + ＋ directly under the brand, expanded
              labels drop down in a left column, exactly as in
-             landscape （横竖一致，定版：横向一排会飞出屏幕右缘）,
+             landscape （横竖一致，设计规范：横向一排会飞出屏幕右缘）,
              scrolling inside the screen above the setting lane;
      工具组  map tools as a vertical column of small round
              buttons at the lower right;
@@ -1144,7 +1144,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .results{left:auto;right:0;width:min(430px,calc(100vw - 2*var(--edge)))}
   /* 筛选组：全部标签紧跟品牌下，展开同横版向下成列（横竖一致）。
      The sideways row flew past the right edge and cut its chips
-     （定版：标签弹出的位置不对，都飞出了屏幕外边）, so portrait
+     （设计规范：标签弹出的位置不对，都飞出了屏幕外边）, so portrait
      takes the landscape position logic whole: head row fixed
      under the brand, labels drop down the left side and scroll
      inside the screen, ending one gap above the setting lane. */
@@ -1377,7 +1377,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .dhead.has-photo{height:168px}
 }
 /* ================================================================
-   底行同行 （定版，取代上文设置组/工具组的位置）: tablet portrait
+   底行同行 （设计规范，取代上文设置组/工具组的位置）: tablet portrait
    and landscape alike, the small marks move down into the
    地图/图鉴 row — the three round setting buttons at the lower
    left, the six map tools spread horizontally at the lower
@@ -1427,7 +1427,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   body{--c-toolgap:5px;--c-groupgap:10px}
 }
 /* ================================================================
-   模式条与圆钮同高 （定版）: on tablet and phone, portrait and
+   模式条与圆钮同高 （设计规范）: on tablet and phone, portrait and
    landscape alike, the 地图/图鉴 mode bar's outer container is
    exactly as tall as the round buttons beside it — one shared
    diameter for the setting circles, the mode bar and the tool
@@ -1457,7 +1457,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .modebar button{padding-left:2px;padding-right:2px;gap:6px}
 }
 /* ================================================================
-   模式条视觉居中 （定版，任何平台）: the 地图/图鉴 container
+   模式条视觉居中 （设计规范，任何平台）: the 地图/图鉴 container
    sits on the screen centre everywhere — desktop and phone
    portrait already did; the tablet bottom row now does too,
    instead of centring in the space between the side groups.
@@ -1522,7 +1522,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
     + var(--c-act) + 20px + var(--safe-b))}
 }
 /* ================================================================
-   按钮轮廓统一 （定版）: PC and tablet share the rounded-rectangle
+   按钮轮廓统一 （设计规范）: PC and tablet share the rounded-rectangle
    outline (--btn-r) for the standalone bottom-row buttons — the
    setting trio and the six map tools, compass included. PC
    already wore it (the compass was the lone circle, now retired
@@ -1540,7 +1540,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
 }
 
 /* ================================================================
-   手机端定版（360–430px 自查）: phone portrait final layout.
+   手机端设计规范（360–430px 自查）: phone portrait final layout.
    · 顶层缩小：brand plate and search share one 50px height on
      one row, plate stepped down (17px wordmark) so the short
      placeholder reads in full at 360px — nothing truncated;
@@ -1639,7 +1639,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
 }
 
 /* ================================================================
-   三端字槽与比例定版 （定版）：one slot rule on every platform —
+   三端字槽与比例设计规范 （设计规范）：one slot rule on every platform —
    全部标签 four hanzi + five digits left of the ＋ (the ＋ keeps
    its right-end place inside the pill), level-1 three hanzi +
    four digits, level-2 five hanzi + four digits — while each
