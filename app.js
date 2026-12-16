@@ -992,20 +992,13 @@ function labelOverlays(){
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveLabelLang=null;
 const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
-/* Basemap coverage from the PMTiles header. The live map's minimum
-   zoom is the cover fit for the current viewport — the same rule
-   the static fallback applies with coverS — so zooming out can
-   never shrink the basemap into an island on the page background,
-   whatever the window shape. maxBounds keeps panning inside the
-   covered area for the same reason. */
-const BASEMAP_BOUNDS=[[27.277,53.738],[27.934,54.05]];
-function coverMinZoom(){
-  const el=$("#liveMap");
-  const w=(el&&el.clientWidth)||innerWidth,h=(el&&el.clientHeight)||innerHeight;
-  const spanX=(BASEMAP_BOUNDS[1][0]-BASEMAP_BOUNDS[0][0])/360;
-  const spanY=Math.abs(mercY(BASEMAP_BOUNDS[1][1])-mercY(BASEMAP_BOUNDS[0][1]));
-  return Math.max(Math.log2(w/(512*spanX)),Math.log2(h/(512*spanY)));
-}
+/* The detailed PMTiles basemap covers Minsk and its near ring;
+   a plain world raster underneath carries every zoom beyond
+   that — the whole country, the whole world, and the handful
+   of places well outside the city (Mir, Nesvizh, the airport).
+   It fades back as the detailed basemap takes over, so street
+   level stays clean while zooming out never strands the city
+   as an island on a blank page. */
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
    names): our staged label layers below draw every name in
@@ -1033,9 +1026,16 @@ function basemapStyle(){
   return {version:8,
     glyphs:new URL("assets/fonts/",document.baseURI).href+"{fontstack}/{range}.pbf",
     sources:{basemap:{type:"vector",url:"pmtiles://"+BASEMAP_URL,
-      attribution:"© OpenStreetMap contributors © OpenMapTiles"}},
+        attribution:"© OpenStreetMap contributors © OpenMapTiles"},
+      world:{type:"raster",tileSize:256,maxzoom:19,
+        tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        attribution:"© OpenStreetMap contributors"}},
     layers:[
       {id:"bg",type:"background",paint:{"background-color":"#F8F2EB"}},
+      {id:"world",type:"raster",source:"world",
+        paint:{"raster-opacity":["interpolate",["linear"],["zoom"],
+          9,1,12,.45,15,.18],
+          "raster-saturation":-.35,"raster-contrast":-.08}},
       {id:"landcover-wood",type:"fill",source:"basemap","source-layer":"landcover",
         filter:["==",["get","class"],"wood"],
         paint:{"fill-color":"#C4E2B6","fill-opacity":.9}},
@@ -1147,23 +1147,14 @@ function createLiveMap(){
     container:$("#liveMap"),
     style:basemapStyle(),
     center:[mapView.center.lng,mapView.center.lat],
-    zoom:Math.max(mapView.zoom,coverMinZoom()),
-    minZoom:coverMinZoom(),maxZoom:18,
-    maxBounds:BASEMAP_BOUNDS,
+    zoom:mapView.zoom,
+    minZoom:2,maxZoom:18,
     attributionControl:false,
     /* North-up always: cluster projection, fan-out and label
        staging all assume it; the compass button reports 正北. */
     dragRotate:false,pitchWithRotate:false,
     localIdeographFontFamily:'"Noto Sans SC","PT Sans",sans-serif',
     fadeDuration:120});
-  /* A wider/taller window raises the cover floor; follow it so a
-     resize cannot reopen the void around the basemap. */
-  liveMap.on("resize",()=>{
-    if(!liveMap)return;
-    const floor=coverMinZoom();
-    liveMap.setMinZoom(floor);
-    if(liveMap.getZoom()<floor)liveMap.setZoom(floor);
-  });
   liveMap.touchZoomRotate.disableRotation();
   liveMap.touchPitch.disable();
   liveMap.keyboard.disableRotation();
@@ -1999,7 +1990,7 @@ function fitToList(list){
   const spanY=Math.max(Math.abs(merc(maxLat)-merc(minLat))/(2*Math.PI),1e-6);
   const zx=Math.log2(innerWidth*0.8/(256*spanX));
   const zy=Math.log2(innerHeight*0.6/(256*spanY));
-  const zoom=Math.min(Math.max(Math.min(zx,zy),10.6,coverMinZoom()),14.6);
+  const zoom=Math.min(Math.max(Math.min(zx,zy),7),14.6);
   if(stage){
     const pts=list.map(p=>staticMarkerEls.get(p.properties.id)).filter(r=>r&&!r.el.dataset.offmap);
     if(pts.length){
