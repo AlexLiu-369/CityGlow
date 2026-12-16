@@ -992,6 +992,20 @@ function labelOverlays(){
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveLabelLang=null;
 const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
+/* Basemap coverage from the PMTiles header. The live map's minimum
+   zoom is the cover fit for the current viewport — the same rule
+   the static fallback applies with coverS — so zooming out can
+   never shrink the basemap into an island on the page background,
+   whatever the window shape. maxBounds keeps panning inside the
+   covered area for the same reason. */
+const BASEMAP_BOUNDS=[[27.277,53.738],[27.934,54.05]];
+function coverMinZoom(){
+  const el=$("#liveMap");
+  const w=(el&&el.clientWidth)||innerWidth,h=(el&&el.clientHeight)||innerHeight;
+  const spanX=(BASEMAP_BOUNDS[1][0]-BASEMAP_BOUNDS[0][0])/360;
+  const spanY=Math.abs(mercY(BASEMAP_BOUNDS[1][1])-mercY(BASEMAP_BOUNDS[0][1]));
+  return Math.max(Math.log2(w/(512*spanX)),Math.log2(h/(512*spanY)));
+}
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
    names): our staged label layers below draw every name in
@@ -1133,14 +1147,23 @@ function createLiveMap(){
     container:$("#liveMap"),
     style:basemapStyle(),
     center:[mapView.center.lng,mapView.center.lat],
-    zoom:mapView.zoom,
-    minZoom:6.5,maxZoom:18,
+    zoom:Math.max(mapView.zoom,coverMinZoom()),
+    minZoom:coverMinZoom(),maxZoom:18,
+    maxBounds:BASEMAP_BOUNDS,
     attributionControl:false,
     /* North-up always: cluster projection, fan-out and label
        staging all assume it; the compass button reports 正北. */
     dragRotate:false,pitchWithRotate:false,
     localIdeographFontFamily:'"Noto Sans SC","PT Sans",sans-serif',
     fadeDuration:120});
+  /* A wider/taller window raises the cover floor; follow it so a
+     resize cannot reopen the void around the basemap. */
+  liveMap.on("resize",()=>{
+    if(!liveMap)return;
+    const floor=coverMinZoom();
+    liveMap.setMinZoom(floor);
+    if(liveMap.getZoom()<floor)liveMap.setZoom(floor);
+  });
   liveMap.touchZoomRotate.disableRotation();
   liveMap.touchPitch.disable();
   liveMap.keyboard.disableRotation();
@@ -1976,7 +1999,7 @@ function fitToList(list){
   const spanY=Math.max(Math.abs(merc(maxLat)-merc(minLat))/(2*Math.PI),1e-6);
   const zx=Math.log2(innerWidth*0.8/(256*spanX));
   const zy=Math.log2(innerHeight*0.6/(256*spanY));
-  const zoom=Math.min(Math.max(Math.min(zx,zy),10.6),14.6);
+  const zoom=Math.min(Math.max(Math.min(zx,zy),10.6,coverMinZoom()),14.6);
   if(stage){
     const pts=list.map(p=>staticMarkerEls.get(p.properties.id)).filter(r=>r&&!r.el.dataset.offmap);
     if(pts.length){
