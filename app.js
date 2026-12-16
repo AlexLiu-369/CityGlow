@@ -992,13 +992,6 @@ function labelOverlays(){
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveLabelLang=null;
 const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
-/* The detailed PMTiles basemap covers Minsk and its near ring;
-   a plain world raster underneath carries every zoom beyond
-   that — the whole country, the whole world, and the handful
-   of places well outside the city (Mir, Nesvizh, the airport).
-   It fades back as the detailed basemap takes over, so street
-   level stays clean while zooming out never strands the city
-   as an island on a blank page. */
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
    names): our staged label layers below draw every name in
@@ -1026,16 +1019,9 @@ function basemapStyle(){
   return {version:8,
     glyphs:new URL("assets/fonts/",document.baseURI).href+"{fontstack}/{range}.pbf",
     sources:{basemap:{type:"vector",url:"pmtiles://"+BASEMAP_URL,
-        attribution:"© OpenStreetMap contributors © OpenMapTiles"},
-      world:{type:"raster",tileSize:256,maxzoom:19,
-        tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-        attribution:"© OpenStreetMap contributors"}},
+        attribution:"© OpenStreetMap contributors © OpenMapTiles"}},
     layers:[
       {id:"bg",type:"background",paint:{"background-color":"#F8F2EB"}},
-      {id:"world",type:"raster",source:"world",
-        paint:{"raster-opacity":["interpolate",["linear"],["zoom"],
-          9,1,12,.45,15,.18],
-          "raster-saturation":-.35,"raster-contrast":-.08}},
       {id:"landcover-wood",type:"fill",source:"basemap","source-layer":"landcover",
         filter:["==",["get","class"],"wood"],
         paint:{"fill-color":"#C4E2B6","fill-opacity":.9}},
@@ -1148,7 +1134,7 @@ function createLiveMap(){
     style:basemapStyle(),
     center:[mapView.center.lng,mapView.center.lat],
     zoom:mapView.zoom,
-    minZoom:2,maxZoom:18,
+    minZoom:6.5,maxZoom:18,
     attributionControl:false,
     /* North-up always: cluster projection, fan-out and label
        staging all assume it; the compass button reports 正北. */
@@ -1990,7 +1976,7 @@ function fitToList(list){
   const spanY=Math.max(Math.abs(merc(maxLat)-merc(minLat))/(2*Math.PI),1e-6);
   const zx=Math.log2(innerWidth*0.8/(256*spanX));
   const zy=Math.log2(innerHeight*0.6/(256*spanY));
-  const zoom=Math.min(Math.max(Math.min(zx,zy),7),14.6);
+  const zoom=Math.min(Math.max(Math.min(zx,zy),10.6),14.6);
   if(stage){
     const pts=list.map(p=>staticMarkerEls.get(p.properties.id)).filter(r=>r&&!r.el.dataset.offmap);
     if(pts.length){
