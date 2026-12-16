@@ -1134,7 +1134,7 @@ function createLiveMap(){
     style:basemapStyle(),
     center:[mapView.center.lng,mapView.center.lat],
     zoom:mapView.zoom,
-    minZoom:6.5,maxZoom:18,
+    minZoom:9.18,maxZoom:18,
     attributionControl:false,
     /* North-up always: cluster projection, fan-out and label
        staging all assume it; the compass button reports 正北. */
