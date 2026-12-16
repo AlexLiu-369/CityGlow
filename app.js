@@ -2984,7 +2984,12 @@ function copyrightHTML(){
     :'Данные карты © OpenStreetMap contributors, используются по лицензии ODbL; тайлы подложки собраны по схеме OpenMapTiles, атрибуция и лицензия — <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a>.';
   return '<p class="copyright">© 2026 Alex Liu Design. All Rights Reserved.'
     +'<span class="powered">GitHub: <a href="https://github.com/AlexLiu-369/CityGlow" target="_blank" rel="noopener">AlexLiu-369/CityGlow</a> · <a href="https://github.com/AlexLiu-369/CityGlow-Minsk" target="_blank" rel="noopener">CityGlow-Minsk</a></span></p>'
-    +'<p class="map-credit">'+credit+"</p>";
+    +'<p class="map-credit">'+credit+"</p>"
+    +'<div class="about-banners">'
+    +'<img src="docs/banners/designed-by-alex-liu.svg" alt="Designed by Alex Liu" loading="lazy">'
+    +'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><img src="docs/banners/map-attribution.svg" alt="© OpenMapTiles © OpenStreetMap contributors" loading="lazy"></a>'
+    +'<img src="docs/banners/powered-by-meta.svg" alt="Powered by Meta" loading="lazy">'
+    +'</div>';
 }
 function openAbout(){openModal(aboutHTML());}
 $("#aboutBtn").onclick=openAbout;
