@@ -1757,6 +1757,12 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .modebar button{font-size:13px}
   .modebar button svg{width:16px;height:16px}
 }
+/* Mode bar strict viewport centring on desktop, tablet and phone:
+   fixed to the viewport (not any layout lane), exact 50% anchor,
+   and two equal halves so the visual centre cannot drift. */
+.modebar{position:fixed;left:50%;right:auto;margin-inline:0;
+  transform:translateX(-50%)}
+.modebar #modeMap,.modebar #modeAtlas{flex:1 1 0;justify-content:center}
 </style>
 </head>
 <body class="lang-zh">
