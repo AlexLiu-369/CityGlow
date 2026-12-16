@@ -2586,6 +2586,28 @@ function detailMotion(opening){
    head photo + credit line; places without a verified photo keep
    the silhouette head. */
 const MURAL_IMG={"min-0959":["mural-min-0959.jpg","Bruno Big 官网作品页配图（艺术家本人发布）","50% 42%"],"min-0960":["mural-min-0960.jpg","Guido Van Helten 官方网站（照片：Siarhei Hudzilin / TUT.BY）"],"min-0961":["mural-min-0961.jpg","rdnv.me 明斯克街头艺术指南配图（Фото: sputnik.by）"],"min-0964":["mural-min-0964.jpg","Vulica Brasil 官网（iVB Archive）"],"min-0965":["mural-min-0965.jpg","Tochka.by 配图（图内带 TOCHKA.BY 水印，保留未裁）","50% 28%"],"min-0966":["mural-min-0966.jpg","blizko.by 壁画特辑配图"],"min-0968":["mural-min-0968.jpg","Chrysalis Mag《Теплица》报道配图，照片 Юлия Савич / Максим Шумилин"],"min-0975":["mural-min-0975.jpg","smartpress.by 奥斯莫洛夫卡指南配图","50% 32%"],"min-0977":["mural-min-0977.jpg","rdnv.me 明斯克街头艺术指南配图（Фото: budgawl）"],"min-0987":["mural-min-0987.jpg","blizko.by 报道配图（Минск-950 竞赛成品）"],"min-0994":["mural-min-0994.jpg","Агентство «Минск-Новости» 报道配图"],"min-2812":["mural-min-2812.jpg","Vulica Brasil 官网（iVB Archive）"],"min-2813":["mural-min-2813.jpg","rdnv.me 指南配图，Фото: CityDog","50% 38%"],"min-2815":["mural-min-2815.jpg","rdnv.me 指南配图，Фото: TUT.BY"],"min-2816":["mural-min-2816.jpg","Yandex Maps 地点页照片"],"min-2817":["mural-min-2817.jpg","rdnv.me 指南配图，Фото: CityDog"],"min-2819":["mural-min-2819.jpg","rdnv.me 指南配图，Фото: Вадим Замировский","50% 40%"],"min-2821":["mural-min-2821.jpg","c97.org 报道配图（2017-06-11）","50% 26%"],"min-2822":["mural-min-2822.jpg","realt.onliner.by 报道配图"],"min-2824":["mural-min-2824.jpg","realt.onliner.by 报道配图"],"min-2825":["mural-min-2825.jpg","realt.by 报道配图"],"min-2826":["mural-min-2826.jpg","realt.by 报道配图"],"min-2827":["mural-min-2827.jpg","realt.by 报道配图","50% 18%"],"min-2828":["mural-min-2828.jpg","realt.by 报道配图"],"min-2829":["mural-min-2829.jpg","realt.by 报道配图"],"min-2830":["mural-min-2830.jpg","rdnv.me 指南配图，Фото: Ася Поплавская","50% 38%"],"min-2831":["mural-min-2831.jpg","Instagram 实景帖照片"],"min-2832":["mural-min-2832.jpg","«Минск-Новости»（minsknews.by）报道配图"],"min-2833":["mural-min-2833.jpg","rdnv.me 指南配图，Фото: evna.by","50% 42%"],"min-2834":["mural-min-2834.jpg","Instagram 实景帖照片"],"min-2836":["mural-min-2836.jpg","rdnv.me 街头艺术指南配图"],"min-2837":["mural-min-2837.jpg","websmi.by 配图","50% 24%"],"min-2846":["mural-min-2846.jpg","Street Art United States / Artez 作品照片","50% 34%"],"min-2847":["mural-min-2847.jpg","blizko.by 报道配图"],"min-2848":["mural-min-2848.jpg","Yandex Maps 地点页照片"],"min-2849":["mural-min-2849.jpg","rdnv.me 街头艺术盘点配图，Фото: ТакТак"],"min-2850":["mural-min-2850.jpg","Yandex Maps 地点页照片"],"min-2858":["mural-min-2858.jpg","«Минск-Новости»（minsknews.by）报道配图"],"min-2890":["mural-min-2890.jpg","Realt.by 报道配图，фото: Павел Садовский"],"min-3036":["mural-min-3036.jpg","dev.by《Образ молодой ИТ-Беларуси》报道配图","50% 42%"],"min-4645":["mural-min-4645.jpg","Яндекс Карты 地点页照片"]};
+/* Mural photos ship as base64 text (assets/*.jpg.b64.txt), the same
+   text-only route as the basemap chunks; decode to a Blob URL on
+   first view and cache it for the session. */
+const MURAL_URL={};
+function loadMuralPhoto(id){
+  const sel='#detail img.photo[data-mural="'+id+'"]';
+  const img=document.querySelector(sel);
+  if(!img||!MURAL_IMG[id])return;
+  if(MURAL_URL[id]){img.src=MURAL_URL[id];return;}
+  fetch("assets/"+MURAL_IMG[id][0]+".b64.txt")
+    .then(r=>{if(!r.ok)throw new Error(r.status);return r.text();})
+    .then(txt=>{
+      const bin=atob(txt.replace(/\s+/g,""));
+      const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([bytes],{type:"image/jpeg"}));
+      MURAL_URL[id]=url;
+      const cur=document.querySelector(sel);
+      if(cur)cur.src=url;
+    })
+    .catch(()=>{});
+}
 function renderDetail(p){
   const pr=p.properties,c=CAT[pr.category],[lon,lat]=p.geometry.coordinates;
   const rec=lang==="zh"?pr.recommendation_zh:pr.recommendation_ru;
@@ -2641,7 +2663,7 @@ function renderDetail(p){
     '<button class="close" id="dClose" aria-label="'+esc(t().close)+'">×</button>'+
     '<div class="dhead'+(MURAL_IMG[pr.id]?" has-photo":"")+'">'+
       (MURAL_IMG[pr.id]
-        ?'<img class="photo" src="assets/'+MURAL_IMG[pr.id][0]+'"'+(MURAL_IMG[pr.id][2]?' style="object-position:'+MURAL_IMG[pr.id][2]+'"':"")+' alt="'+
+        ?'<img class="photo" data-mural="'+pr.id+'" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="'+(MURAL_IMG[pr.id][2]?' style="object-position:'+MURAL_IMG[pr.id][2]+'"':"")+' alt="'+
           esc(displayName(p))+(lang==="zh"?"实拍图":" — фотография")+'" decoding="async">'
         :headArt(pr.category,pr.subcategory))+
       '<span class="hbadge catbadge"><span class="cdot">'+icon(pr.category)+"</span>"+esc(catFull(c))+"</span>"+
@@ -2666,6 +2688,7 @@ function renderDetail(p){
       (pr.sources||[]).map(s=>"<li>"+(s.url?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.label)+"</a>":esc(s.label))+(s.date?' <span class="sdate">'+esc(s.date)+"</span>":"")+"</li>").join("")+
       "</ul></div>"+
     "</div>";
+  if(MURAL_IMG[pr.id])loadMuralPhoto(pr.id);
   const wasOpen=$("#detail").classList.contains("open");
   $("#detail").classList.remove("expanded","dragging");
   $("#detail").style.transform="";
