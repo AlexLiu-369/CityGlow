@@ -80,7 +80,7 @@ Principles · 原则:
   no tracking. 纯前端静态站：无后端、无数据库、无追踪。
 - Basemap: self-hosted PMTiles (OpenStreetMap data, ODbL) rendered
   with MapLibre GL. The archive is stored base64-encoded in eight
-  parts under `assets/pmtiles-00.txt` … `assets/pmtiles-07.txt` and
+  parts under `assets/pmtiles-00.txt` … `assets/pmtiles-22.txt` and
   reassembled in the browser by `index.html`; any plain static host
   (including GitHub Pages) can serve it as-is.
 - Place data for Minsk lives in the companion
