@@ -26,8 +26,9 @@ data — students are travellers too, and Chinese and Belarusian places
 belong on the same map.
 
 初到异国，信息墙无处不在：吃什么、住哪里、怎么出行、去哪办事。
-城市光标以精选、校验、双语的地点数据拆除这堵墙——学生即游客，
-中国地点与白俄罗斯地点同在一张地图上。
+城市光标以精选、校验、双语的地点数据拆除这堵墙：学习之外，
+生活亦可精彩纷呈，中国地点与白俄罗斯地点同在一张地图上，
+一键直达，便捷查阅。
 
 Principles · 原则:
 
