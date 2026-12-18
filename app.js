@@ -565,6 +565,14 @@ function filtered(){
    libraries, tiles and glyphs all ship in assets/. */
 /* Mobile centre sits a touch east so the easternmost markers
    clear the right edge instead of peeking out behind it. */
+/* Phone performance mode (Galaxy S22-class Chrome): the short
+   screen side <=600px is a phone in either orientation; tablets
+   stay above it and keep full quality. Phone-only savings: capped
+   canvas pixel ratio, no tile fade, viewport-culled HTML markers
+   (3097 discs otherwise ride every pan frame), coarser zoom CSS
+   vars. PC/tablet paths are untouched. */
+const PERF_PHONE=Math.min(innerWidth,innerHeight)<=600;
+if(PERF_PHONE)document.body.classList.add("perf-phone");
 const HOME={center:{lat:53.9035,lng:innerWidth<=760?27.5603:27.5363},zoom:innerWidth<=760?12.2:12.6};
 let mapHandle=null,mapLive=false,mapFailed=false,pendingFly=null,watchTimer=null;
 let mapView={center:HOME.center,zoom:HOME.zoom};
@@ -815,8 +823,12 @@ function setZoomVars(z,path){
   if(path==="live")liveZoom=z;else staticZoom=z;
   const activePath=mapLive?"live":"static";
   if(path&&path!==activePath)return; /* hidden renderer must not restyle */
-  document.body.style.setProperty("--z",z.toFixed(3));
-  document.body.style.setProperty("--fs",labelFs(z).toFixed(3));
+  /* --z/--fs restyle every label pill; on phone update in 0.05
+     zoom steps instead of every pan frame. */
+  const zq=PERF_PHONE?Math.round(z*20)/20:z;
+  if(setZoomVars._zq!==zq){setZoomVars._zq=zq;
+    document.body.style.setProperty("--z",zq.toFixed(3));
+    document.body.style.setProperty("--fs",labelFs(zq).toFixed(3));}
   document.body.classList.toggle("zoom-low",z<12.05);
   document.body.classList.toggle("zoom-far",z<10.6);
   document.body.classList.toggle("zoom-mid",z>=14.0);
@@ -1032,7 +1044,7 @@ function labelOverlays(){
   return defs.map(d=>({id:d[0],data:fc(d[1]),layers:[layer(d[0],d[2],d[3])]}));
 }
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
-let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveLabelLang=null;
+let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveMarkerRecs=[],liveLabelLang=null;
 const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
@@ -1164,9 +1176,37 @@ function updatePlaceLabelSources(){
     if(src)src.setData(o.data);
   }
 }
+/* Phone marker culling: keep only discs inside the viewport
+   (padded 45% so pans reveal ready markers) plus the selected
+   place attached to the map; the rest leave the DOM entirely so
+   MapLibre does not reproject 3097 HTML markers per frame.
+   Cluster-hidden and filtered-out discs detach too. */
+let lastMarkerSync=0;
+function syncLiveMarkers(force){
+  if(!PERF_PHONE||!liveMap||!liveMarkerRecs.length)return;
+  const now=Date.now();
+  if(!force&&now-lastMarkerSync<220)return;
+  lastMarkerSync=now;
+  const b=liveMap.getBounds(),padX=(b.getEast()-b.getWest())*.45,
+        padY=(b.getNorth()-b.getSouth())*.45;
+  const w=b.getWest()-padX,e=b.getEast()+padX,
+        so=b.getSouth()-padY,n=b.getNorth()+padY;
+  for(const r of liveMarkerRecs){
+    const want=visibleIds.has(r.id)&&!clusterHidden.has(r.id)&&
+      (r.id===selectedId||(r.lng>=w&&r.lng<=e&&r.lat>=so&&r.lat<=n));
+    if(want&&!r.added){r.el.firstChild.classList.toggle("sel",r.id===selectedId);
+      /* Culled discs miss renderMarkers sweeps: refresh the label
+         (language/name) before reattaching. */
+      const pp=byId(r.id),lbl=r.el.querySelector(".lbl");
+      if(pp&&lbl){if(metroOfPlace(pp))lbl.innerHTML=metroChipHTML(pp.properties.transport.metro,false);
+        else lbl.textContent=nameOf(pp);}
+      r.m.addTo(liveMap);r.added=true;}
+    else if(!want&&r.added){r.m.remove();r.added=false;}
+  }
+}
 function destroyLive(){
   for(const m of liveMarkers){try{m.remove();}catch(e){}}
-  liveMarkers=[];
+  liveMarkers=[];liveMarkerRecs=[];
   if(liveMap){try{liveMap.remove();}catch(e){}liveMap=null;}
   liveReady=false;
 }
@@ -1186,7 +1226,12 @@ function createLiveMap(){
     bearing:mapBearing,
     dragRotate:true,pitchWithRotate:false,maxPitch:0,
     localIdeographFontFamily:'"Noto Sans SC","PT Sans",sans-serif',
-    fadeDuration:120});
+    /* S22 Chrome renders at DPR ~2.6: cap phone canvas at 1.75
+       (still sharp on a 1080p panel, ~55% fewer pixels), skip
+       tile cross-fade, and keep a smaller tile cache. */
+    pixelRatio:PERF_PHONE?Math.min(devicePixelRatio||1,1.75):undefined,
+    maxTileCacheSize:PERF_PHONE?64:undefined,
+    fadeDuration:PERF_PHONE?0:120});
   liveMap.touchPitch.disable();
   mapHandle={destroy:destroyLive,selectPlace:()=>{}};
   let moveQueued=false;
@@ -1202,8 +1247,10 @@ function createLiveMap(){
       refreshStreetLabelRot(false);
       positionLiveClusters();
       positionUserStar();
+      syncLiveMarkers(false);
     });
   });
+  liveMap.on("moveend",()=>syncLiveMarkers(true));
   liveMap.on("rotateend",()=>{
     if(!liveMap)return;
     updateCompass(liveMap.getBearing());
@@ -1231,20 +1278,23 @@ function createLiveMap(){
        the .mk-wrap anchor-offset transform MapLibre would
        otherwise overwrite on the marker element itself. */
     liveLabelEls=[];liveMetroEls=[];liveMarkerEls.clear();
-    const addMarker=(el,lng,lat)=>{
+    const addMarker=(el,lng,lat,id)=>{
       const wrap=document.createElement("div");
       wrap.style.pointerEvents="none";
       wrap.appendChild(el);
       const m=new maplibregl.Marker({element:wrap,anchor:"bottom",
         rotationAlignment:"viewport",pitchAlignment:"viewport"})
-        .setLngLat([lng,lat]).addTo(liveMap);
+        .setLngLat([lng,lat]);
       liveMarkers.push(m);
+      if(id){liveMarkerRecs.push({m:m,el:el,id:id,lng:lng,lat:lat,added:false});
+        if(!PERF_PHONE){m.addTo(liveMap);liveMarkerRecs[liveMarkerRecs.length-1].added=true;}}
+      else m.addTo(liveMap);
     };
     for(const p of PLACES){
       const el=makeMarkerEl(p,p.properties.id===selectedId);
       liveMarkerEls.set(p.properties.id,el.firstChild);
       el.style.display=visibleIds.has(p.properties.id)?"block":"none";
-      addMarker(el,p.geometry.coordinates[0],p.geometry.coordinates[1]);
+      addMarker(el,p.geometry.coordinates[0],p.geometry.coordinates[1],p.properties.id);
     }
     for(const b of BASE){
       const el=makeMetroEl(b);
@@ -2101,6 +2151,7 @@ function applyDensity(force){
     if(el.style.display!==d)el.style.display=d;
     setFanVars(el,id);
   });
+  syncLiveMarkers(true);
   /* Tier crossings choreograph once: bubbles pop in, dots fade in,
      icons spring up from the dot field. Inside a tier, zoom
      rebuilds stay still; the cooldown in markerEntrance keeps a
