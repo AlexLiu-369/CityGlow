@@ -1564,8 +1564,8 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   .topbar{top:var(--edge);left:var(--edge);right:var(--edge);gap:8px;
     align-items:stretch}
   .brand{height:var(--brand-h);padding:5px 10px 6px}
-  .brand-en{font-size:17px}
-  .brand-zh{font-size:10px}
+  .brand-en{font-size:18.5px}
+  .brand-zh{font-size:10.5px}
   .searchwrap{height:var(--brand-h);padding:0 4px 0 10px;gap:6px}
   .searchwrap>svg{width:18px;height:18px}
   #search{min-height:0;height:100%;font-size:14.5px}
@@ -1686,11 +1686,16 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
 @media (max-width:600px) and (orientation:portrait){
   body{--c-act:34px;--c-tool:32px;--c-mode-h:42px}
   .cats{gap:6px}
-  .cats-head,body.lang-ru .cats-head{--ic:20px;--pl:6px;--pr:4px;
-    --gp:5px;--num5:34px;--numfs:9.5px;--toggle:24px;--icsvg:12px;
-    font-size:12px;min-height:33px;
+  /* Head pill compressed to the plate's natural width （设计规范：
+     铭牌刚好到光标后多一点）: smaller type, tighter gaps and
+     slots, so syncHeadWidth's shared width is set by the plate
+     itself instead of the pill stretching it with dead space
+     right of the cursor. Slot total ≈124px. */
+  .cats-head,body.lang-ru .cats-head{--ic:17px;--pl:5px;--pr:3px;
+    --gp:3px;--num5:25px;--numfs:9px;--toggle:21px;--icsvg:11px;
+    font-size:10.5px;min-height:31px;
     padding:3px var(--pr) 3px var(--pl);gap:var(--gp)}
-  body.lang-ru .cats-head{--allname:5.2em}
+  body.lang-ru .cats-head{--allname:4.7em}
   .all-main,body.lang-ru .all-main{font-size:1em;gap:var(--gp);
     letter-spacing:0}
   .cats-head .cdot svg{width:var(--icsvg);height:var(--icsvg)}
@@ -1727,11 +1732,11 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
          and (max-height:500px){
   body{--c-act:34px;--c-tool:34px;--c-mode-h:34px}
   .cats{gap:6px}
-  .cats-head,body.lang-ru .cats-head{--ic:20px;--pl:6px;--pr:4px;
-    --gp:5px;--num5:34px;--numfs:9.5px;--toggle:24px;--icsvg:12px;
-    font-size:12px;min-height:33px;
+  .cats-head,body.lang-ru .cats-head{--ic:17px;--pl:5px;--pr:3px;
+    --gp:3px;--num5:25px;--numfs:9px;--toggle:21px;--icsvg:11px;
+    font-size:10.5px;min-height:31px;
     padding:3px var(--pr) 3px var(--pl);gap:var(--gp)}
-  body.lang-ru .cats-head{--allname:5.2em}
+  body.lang-ru .cats-head{--allname:4.7em}
   .all-main,body.lang-ru .all-main{font-size:1em;gap:var(--gp);
     letter-spacing:0}
   .cats-head .cdot svg{width:var(--icsvg);height:var(--icsvg)}
