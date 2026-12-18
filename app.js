@@ -916,7 +916,7 @@ function makeLabelEl(l){
    Touch two-finger twist and PC right-drag rotate the live map
    (MapLibre handlers); A/D and the left/right arrows rotate by
    keyboard; the static fallback mirrors the same bearing. The
-   compass needle points at true north and carries the angle;
+   compass needle alone points at true north;
    tapping it eases back to north-up. Markers, bubbles, the user
    star and place/metro labels stay upright (viewport-aligned);
    street/avenue/river names turn with their street, flipped
@@ -928,13 +928,9 @@ const readableRot=(rot,bearing)=>{let a=((rot-bearing)%180+180)%180;return a>90?
 function updateCompass(bearing){
   mapBearing=normBearing(bearing);
   const btn=$("#compassBtn");if(!btn)return;
-  const deg=Math.round(mapBearing)%360;
   const needle=btn.querySelector(".compass-needle");
   if(needle)needle.style.transform="rotate("+(-mapBearing)+"deg)";
-  const badge=$("#compassDeg");
-  if(badge){badge.textContent=deg+"°";badge.classList.toggle("on",deg!==0);}
-  const lab=t().compass+(lang==="zh"?"（当前 "+deg+"°）":" (сейчас "+deg+"°)");
-  btn.setAttribute("aria-label",lab);btn.title=lab;
+  btn.setAttribute("aria-label",t().compass);btn.title=t().compass;
 }
 const STREET_LABEL_LAYERS=["lbl-tier4","lbl-tier3","lbl-tier2","lbl-tier1","lbl-avenue","lbl-labels-river"];
 const streetRotExpr=()=>["-",["%",["+",["get","rot"],450-mapBearing],180],90];
