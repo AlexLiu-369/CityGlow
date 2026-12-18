@@ -568,6 +568,7 @@ function filtered(){
 const HOME={center:{lat:53.9035,lng:innerWidth<=760?27.5603:27.5363},zoom:innerWidth<=760?12.2:12.6};
 let mapHandle=null,mapLive=false,mapFailed=false,pendingFly=null,watchTimer=null;
 let mapView={center:HOME.center,zoom:HOME.zoom};
+let userPos=null; /* successful geolocation fix, for the location star */
 let visibleIds=new Set(PLACES.map(p=>p.properties.id));
 let visibleList=PLACES;
 /* Metro reference layer visibility (see applyMetroVisibility):
@@ -1156,6 +1157,7 @@ function createLiveMap(){
       mapView={center:{lat:c.lat,lng:c.lng},zoom:liveMap.getZoom()};
       setZoomVars(mapView.zoom,"live");
       positionLiveClusters();
+      positionUserStar();
     });
   });
   liveMap.on("click",()=>{
@@ -1285,6 +1287,7 @@ function applyView(){
   setZoomVars(eff,"static");
   const band=Math.floor(eff*4);
   if(typeof positionStaticClusters==="function")positionStaticClusters();
+  if(typeof positionUserStar==="function")positionUserStar();
   if(band!==lastCullBand){lastCullBand=band;cullStaticLabels(eff);}
   else lastEff=eff;
 }
@@ -1565,16 +1568,31 @@ $("#fullMap").onclick=()=>{
 $("#zoomIn").onclick=()=>{if(mapLive&&liveMap){liveMap.zoomIn({duration:REDUCED.matches?0:320});return;}if(stage)zoomStaticBy(1.4,innerWidth/2,innerHeight/2);};
 $("#zoomOut").onclick=()=>{if(mapLive&&liveMap){liveMap.zoomOut({duration:REDUCED.matches?0:320});return;}if(stage)zoomStaticBy(1/1.4,innerWidth/2,innerHeight/2);};
 $("#compassBtn").onclick=()=>{if(mapLive&&liveMap&&(liveMap.getBearing()||liveMap.getPitch())){liveMap.easeTo({bearing:0,pitch:0,duration:REDUCED.matches?0:420});return;}toast(t().northUp);};
+/* User location star (deep-green, gold-edged): placed on a
+   successful geolocation fix and repositioned with the camera on
+   both map paths, so it stays on the user while panning/zooming. */
+function positionUserStar(){
+  const el=$("#userStar");if(!el)return;
+  if(!userPos){el.classList.remove("on");return;}
+  let x,y;
+  if(mapLive&&liveMap){const pt=liveMap.project([userPos.lng,userPos.lat]);x=pt.x;y=pt.y;}
+  else if(stage){const pt=project(userPos.lng,userPos.lat);
+    x=view.x+pt.x*view.s;y=view.y+pt.y*view.s;}
+  else{el.classList.remove("on");return;}
+  el.style.left=x+"px";el.style.top=y+"px";el.classList.add("on");
+}
 $("#locateBtn").onclick=()=>{
   if(!navigator.geolocation){toast(t().locateFail);return;}
   toast(t().locating);
   navigator.geolocation.getCurrentPosition(pos=>{
     const lat=pos.coords.latitude,lng=pos.coords.longitude;
     if(lat<53.65||lat>54.15||lng<27.15||lng>27.95){toast(t().locateFar);return;}
+    userPos={lat:lat,lng:lng};
     setMode("map");
     if(mapLive){mapView={center:{lat:lat,lng:lng},zoom:14.6};mountLive();}
     else if(stage){const pt=project(lng,lat),sc=Math.min(Math.max(view.s,coverS*2.4),coverS*6);
       animateView(innerWidth/2-pt.x*sc,innerHeight/2-pt.y*sc,sc);}
+    positionUserStar();
     toast(t().located);
   },()=>toast(t().locateFail),{timeout:9000,maximumAge:60000});
 };
