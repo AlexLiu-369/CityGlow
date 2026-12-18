@@ -1772,6 +1772,24 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
 .modebar{position:fixed;left:50%;right:auto;margin-inline:0;
   transform:translateX(-50%)}
 .modebar #modeMap,.modebar #modeAtlas{flex:1 1 0;justify-content:center}
+
+/* Phone performance mode (body.perf-phone, short side <=600px):
+   the full-screen canvas filter chain and backdrop blur force a
+   full-viewport composite every pan frame on S22-class GPUs, and
+   layered shadows on hundreds of discs repaint constantly.
+   Phone keeps the same layout/colours with single shadows, opaque
+   panes and no canvas filter by day; night keeps a lone invert.
+   PC/tablet never get this class. */
+body.perf-phone #map canvas,body.perf-phone .static-stage img{filter:none;transition:none}
+body.perf-phone.night #map canvas,body.perf-phone.night .static-stage img{filter:invert(.875)}
+body.perf-phone .actbtn,body.perf-phone .tools button{
+  background:var(--pane);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.perf-phone .mk,body.perf-phone .metro,body.perf-phone .cluster{
+  box-shadow:0 2px 6px rgba(41,41,41,.28);transition:none}
+body.perf-phone .mk .lbl,body.perf-phone .metro .lbl{transition:none;box-shadow:0 1px 4px rgba(41,41,41,.2)}
+body.perf-phone .chip{filter:none;box-shadow:0 1px 4px rgba(41,41,41,.22)}
+body.perf-phone .panel,body.perf-phone .brand,body.perf-phone .detail{
+  box-shadow:0 3px 10px rgba(41,41,41,.25)}
 </style>
 </head>
 <body class="lang-zh">
