@@ -286,11 +286,11 @@ const I18N={
   rec:"为什么推荐",addrLab:"俄语地址 · 给司机看 / 填表用",copy:"复制俄文地址",copied:"俄文地址已复制",
   hours:"营业时间",price:"参考消费",transport:"交通",metro:"地铁",bus:"公交",procedure:"办事提示",tags:"标签",website:"官网",
   navY:"Yandex 导航",navG:"Google 导航",viewMap:"在地图中查看",verified:(l,d)=>`${l} · 核验于 ${d}`,srcLab:"信息来源",
-  practical:"实用信息",addrNav:"地址与导航",aboutPlace:"简介",culture:"文化背景",credential:"核验凭证",showtimes:"场次与票务见官网",northUp:"已是正北朝上",compass:"指北针 · 回正北方",zoomIn:"放大",zoomOut:"缩小",reset:"复位",locate:"定位到我的位置",locating:"正在定位…",located:"已定位到你的位置",locateFar:"你不在明斯克附近，地图保持原位",locateFail:"定位失败，请检查浏览器定位权限",
+  practical:"实用信息",addrNav:"地址与导航",aboutPlace:"简介",culture:"文化背景",credential:"核验凭证",showtimes:"场次与票务见官网",northUp:"已是正北朝上",compass:"指北针 · 回正北方",zoomIn:"放大",zoomOut:"缩小",locate:"定位到我的位置",locating:"正在定位…",located:"已定位到你的位置",locateFar:"你不在明斯克附近，地图保持原位",locateFail:"定位失败，请检查浏览器定位权限",
   levels:{onsite:"实地核验",official:"官方来源",dual:"双源核对",pending:"待核验"},
   status:{open:"",suspended:"暂停营业",closed:"已关闭",unconfirmed:"状态待确认"},
   statusNote:"该地点目前暂停营业，不要直接前往；恢复开放前请先查官网确认。",
-  day:"象牙典藏",night:"绯红夜曲",fullMap:"全屏地图",exitFull:"退出全屏",offmap:"该地点在当前地图范围外，详情见卡片",offmapNote:"该地点在明斯克市郊，超出当前静态底图范围，地图上暂不显示标记；可通过搜索或图鉴打开本卡，导航按钮可直接前往。",offmapShort:"静态底图范围外 · 详情见卡片",
+  day:"象牙典藏",night:"绯红夜曲",offmap:"该地点在当前地图范围外，详情见卡片",offmapNote:"该地点在明斯克市郊，超出当前静态底图范围，地图上暂不显示标记；可通过搜索或图鉴打开本卡，导航按钮可直接前往。",offmapShort:"静态底图范围外 · 详情见卡片",
   days:{Mo:"周一",Tu:"周二",We:"周三",Th:"周四",Fr:"周五",Sa:"周六",Su:"周日"},off:"休息",always:"全天 24 小时",
   close:"关闭",drawerLab:"拖动展开或收起详情卡",byAppt:"预约制",catsLab:"分类筛选",clearSearch:"清除搜索",mapLab:"明斯克地图"},
  ru:{brandSmall:"Светоград",brandGlow:"",city:"Минск",searchPh:"Поиск: ОГиМ, китайская кухня, ГУМ, БГУ…",searchPhShort:"Поиск: ГУМ, БГУ…",about:"О проекте",sources:"Источники",mapMode:"Карта",atlasMode:"Атлас",
@@ -304,11 +304,11 @@ const I18N={
   rec:"Почему рекомендуем",addrLab:"Адрес по-русски",copy:"Скопировать адрес",copied:"Адрес скопирован",
   hours:"Часы работы",price:"Средний чек",transport:"Транспорт",metro:"Метро",bus:"Автобус",procedure:"Как оформить",tags:"Теги",website:"Сайт",
   navY:"Yandex — маршрут",navG:"Google — маршрут",viewMap:"Показать на карте",verified:(l,d)=>`${l} · проверено ${d}`,srcLab:"Источники",
-  practical:"Практическая информация",addrNav:"Адрес и маршрут",aboutPlace:"Описание",culture:"Культурный контекст",credential:"Проверка информации",showtimes:"Расписание и билеты — на сайте",northUp:"Север уже сверху",compass:"Компас · север сверху",zoomIn:"Увеличить",zoomOut:"Уменьшить",reset:"Сброс вида",locate:"Моё местоположение",locating:"Определяем местоположение…",located:"Вы здесь",locateFar:"Вы не рядом с Минском — карта без изменений",locateFail:"Не удалось определить местоположение",
+  practical:"Практическая информация",addrNav:"Адрес и маршрут",aboutPlace:"Описание",culture:"Культурный контекст",credential:"Проверка информации",showtimes:"Расписание и билеты — на сайте",northUp:"Север уже сверху",compass:"Компас · север сверху",zoomIn:"Увеличить",zoomOut:"Уменьшить",locate:"Моё местоположение",locating:"Определяем местоположение…",located:"Вы здесь",locateFar:"Вы не рядом с Минском — карта без изменений",locateFail:"Не удалось определить местоположение",
   levels:{onsite:"Проверено лично",official:"Официальный источник",dual:"Два источника",pending:"Требует проверки"},
   status:{open:"",suspended:"Временно закрыто",closed:"Закрыто",unconfirmed:"Статус уточняется"},
   statusNote:"Это место сейчас закрыто — не езжайте туда напрямую; перед визитом проверьте официальный сайт.",
-  day:"Слоновая кость",night:"Алый ноктюрн",fullMap:"Карта во весь экран",exitFull:"Выйти из полного экрана",offmap:"Это место вне текущей карты — подробности в карточке",offmapNote:"Это место — в пригороде Минска, за пределами текущей статичной подложки, поэтому метки на карте пока нет; карточка открывается через поиск или атлас, а кнопки маршрута ведут прямо туда.",offmapShort:"Вне статичной подложки · см. карточку",
+  day:"Слоновая кость",night:"Алый ноктюрн",offmap:"Это место вне текущей карты — подробности в карточке",offmapNote:"Это место — в пригороде Минска, за пределами текущей статичной подложки, поэтому метки на карте пока нет; карточка открывается через поиск или атлас, а кнопки маршрута ведут прямо туда.",offmapShort:"Вне статичной подложки · см. карточку",
   days:{Mo:"Пн",Tu:"Вт",We:"Ср",Th:"Чт",Fr:"Пт",Sa:"Сб",Su:"Вс"},off:"выходной",always:"круглосуточно",
   close:"Закрыть",drawerLab:"Потяните, чтобы развернуть или свернуть карточку",byAppt:"по записи",catsLab:"Фильтр по категориям",clearSearch:"Очистить поиск",mapLab:"Карта Минска"}};
 let lang="zh", mode="map", query="", selectedId=null;
@@ -1557,12 +1557,7 @@ function attachStaticHandlers(){
   },{passive:false});
   c.addEventListener("dblclick",e=>{if(stage)zoomStaticBy(1.6,e.clientX,e.clientY);});
 }
-$("#fullMap").onclick=()=>{
-  const on=document.body.classList.toggle("ui-hidden");
-  const b=$("#fullMap");b.setAttribute("aria-pressed",String(on));
-  b.setAttribute("aria-label",on?t().exitFull:t().fullMap);b.title=b.getAttribute("aria-label");
-};
-/* Bottom-right tool row drives both map paths. Live: zoom/reset
+/* Bottom-right tool row drives both map paths. Live: zoom
    through the MapLibre map object. Static: zoom the stage; both
    are always north-up. */
 $("#zoomIn").onclick=()=>{if(mapLive&&liveMap){liveMap.zoomIn({duration:REDUCED.matches?0:320});return;}if(stage)zoomStaticBy(1.4,innerWidth/2,innerHeight/2);};
@@ -1595,11 +1590,6 @@ $("#locateBtn").onclick=()=>{
     positionUserStar();
     toast(t().located);
   },()=>toast(t().locateFail),{timeout:9000,maximumAge:60000});
-};
-$("#resetView").onclick=()=>{
-  setMode("map");
-  if(mapLive){mapView={center:HOME.center,zoom:HOME.zoom};mountLive();}
-  else if(stage)fitStatic(true);
 };
 let resizeTimer;
 addEventListener("resize",()=>{
@@ -2988,8 +2978,7 @@ function applyLang(){
   $("#cats").setAttribute("aria-label",t().catsLab);
   $("#clearSearch").setAttribute("aria-label",t().clearSearch);
   $("#map").setAttribute("aria-label",t().mapLab);
-  const fm=$("#fullMap");fm.setAttribute("aria-label",document.body.classList.contains("ui-hidden")?t().exitFull:t().fullMap);fm.title=fm.getAttribute("aria-label");
-  [["#zoomIn",t().zoomIn],["#zoomOut",t().zoomOut],["#compassBtn",t().compass],["#locateBtn",t().locate],["#resetView",t().reset]].forEach(([sel,lab])=>{const b=$(sel);b.setAttribute("aria-label",lab);b.title=lab;});
+  [["#zoomIn",t().zoomIn],["#zoomOut",t().zoomOut],["#compassBtn",t().compass],["#locateBtn",t().locate]].forEach(([sel,lab])=>{const b=$(sel);b.setAttribute("aria-label",lab);b.title=lab;});
   refresh();
   if(selectedId)renderDetail(byId(selectedId));
 }
