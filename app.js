@@ -662,8 +662,13 @@ function computeFanOffsets(mode,z){
     clng/=mem.length;clat/=mem.length;
     const ppm=pxPerM(clat),
           kx=111320*Math.cos(clat*Math.PI/180)*ppm,ky=110540*ppm;
-    const nat=mem.map(p=>({x:(p.geometry.coordinates[0]-clng)*kx,
-                           y:-(p.geometry.coordinates[1]-clat)*ky}));
+    const brg=(mapLive?mapBearing:(view.r||0))*Math.PI/180,
+          cosB=Math.cos(brg),sinB=Math.sin(brg);
+    const nat=mem.map(p=>{const nx=(p.geometry.coordinates[0]-clng)*kx,
+                                ny=-(p.geometry.coordinates[1]-clat)*ky;
+      /* Screen position of the true point once the map is turned
+         by the bearing (north swings counter-clockwise). */
+      return{x:nx*cosB+ny*sinB,y:-nx*sinB+ny*cosB};});
     /* Disc radius in the current tier; the selected disc runs larger. */
     const rad=mem.map(p=>p.properties.id===selectedId
       ?21*Math.max(mks,1)*1.16:mode==="icon"?18*mks:7.5);
@@ -901,10 +906,46 @@ function makeMetroEl(b){
 }
 function makeLabelEl(l){
   const el=document.createElement("div");
-  el.className="map-label kind-"+l.kind;
+  el.className="map-label kind-"+l.kind+
+    (l.kind==="avenue"||l.kind==="river"?"":" upright");
   if(l.rot)el.style.setProperty("--rot",l.rot+"deg");
   el.textContent=labelText(l);
   return el;
+}
+/* Map rotation （旋转）: one bearing shared by both renderers.
+   Touch two-finger twist and PC right-drag rotate the live map
+   (MapLibre handlers); A/D and the left/right arrows rotate by
+   keyboard; the static fallback mirrors the same bearing. The
+   compass needle points at true north and carries the angle;
+   tapping it eases back to north-up. Markers, bubbles, the user
+   star and place/metro labels stay upright (viewport-aligned);
+   street/avenue/river names turn with their street, flipped
+   into the readable half-turn so they never sit upside down. */
+let mapBearing=0,lastStreetRotBearing=null;
+const normBearing=b=>((b%360)+360)%360;
+const norm180=a=>{a=((a%360)+360)%360;return a>180?a-360:a;};
+const readableRot=(rot,bearing)=>{let a=((rot-bearing)%180+180)%180;return a>90?a-180:a;};
+function updateCompass(bearing){
+  mapBearing=normBearing(bearing);
+  const btn=$("#compassBtn");if(!btn)return;
+  const deg=Math.round(mapBearing)%360;
+  const needle=btn.querySelector(".compass-needle");
+  if(needle)needle.style.transform="rotate("+(-mapBearing)+"deg)";
+  const badge=$("#compassDeg");
+  if(badge){badge.textContent=deg+"°";badge.classList.toggle("on",deg!==0);}
+  const lab=t().compass+(lang==="zh"?"（当前 "+deg+"°）":" (сейчас "+deg+"°)");
+  btn.setAttribute("aria-label",lab);btn.title=lab;
+}
+const STREET_LABEL_LAYERS=["lbl-tier4","lbl-tier3","lbl-tier2","lbl-tier1","lbl-avenue","lbl-labels-river"];
+const streetRotExpr=()=>["-",["%",["+",["get","rot"],450-mapBearing],180],90];
+function refreshStreetLabelRot(force){
+  if(!liveMap||!liveReady)return;
+  if(!force&&lastStreetRotBearing!==null&&
+     Math.abs(norm180(mapBearing-lastStreetRotBearing))<1)return;
+  lastStreetRotBearing=mapBearing;
+  for(const id of STREET_LABEL_LAYERS)
+    if(liveMap.getLayer(id))
+      liveMap.setLayoutProperty(id,"text-rotate",streetRotExpr());
 }
 /* Street/area/place/metro names as symbol layers over the no-labels
    basemap — same LBL_GROUPS staging in Chinese and Russian (Russian
@@ -933,6 +974,10 @@ function labelOverlays(){
          pack tight so dense-centre names survive, avenues keep a
          wider moat, the rest sit between. */
       "text-padding":group.prio<=2?2:group.prio<=3?4:3,
+      /* Labels stay upright while the map turns under them;
+         street names get a bearing-aware text-rotate below. */
+      "text-rotation-alignment":"viewport",
+      "text-pitch-alignment":"viewport",
       "symbol-sort-key":["get","sk"]},layout||{}),
     paint:{"text-color":group.color,"text-halo-color":"rgba(255,253,248,.92)",
       "text-halo-width":1.6,"text-opacity":opExpr(group)}},
@@ -943,7 +988,7 @@ function labelOverlays(){
     .map(r=>feat(r[2],r[3],{name:r[ni],sk:-r[ni].length}));
   const labelFeats=kind=>LABELS.filter(l=>l.kind===kind)
     .map(l=>feat(l.lon,l.lat,{name:labelText(l),rot:l.rot||0,sk:-labelText(l).length}));
-  const rot={"text-rotate":["get","rot"]};
+  const rot={"text-rotate":streetRotExpr()};
   const defs=[ /* bottom -> top = low -> high collision priority */
     ["lbl-tier4",streetFeats(4),LBL_GROUPS.tier4,rot],
     ["lbl-tier3",streetFeats(3),LBL_GROUPS.tier3,rot],
@@ -1138,14 +1183,15 @@ function createLiveMap(){
     minZoom:9.18,maxZoom:18,
     maxBounds:[[25.85,52.85],[28.95,54.70]],
     attributionControl:false,
-    /* North-up always: cluster projection, fan-out and label
-       staging all assume it; the compass button reports 正北. */
-    dragRotate:false,pitchWithRotate:false,
+    /* Rotation open, pitch closed: two-finger twist on touch,
+       right-drag (or Ctrl-drag) on PC; the map stays flat and
+       markers/labels stay upright. Bearing carries over from
+       the static fallback if the user already turned it. */
+    bearing:mapBearing,
+    dragRotate:true,pitchWithRotate:false,maxPitch:0,
     localIdeographFontFamily:'"Noto Sans SC","PT Sans",sans-serif',
     fadeDuration:120});
-  liveMap.touchZoomRotate.disableRotation();
   liveMap.touchPitch.disable();
-  liveMap.keyboard.disableRotation();
   mapHandle={destroy:destroyLive,selectPlace:()=>{}};
   let moveQueued=false;
   liveMap.on("move",()=>{
@@ -1156,9 +1202,17 @@ function createLiveMap(){
       const c=liveMap.getCenter();
       mapView={center:{lat:c.lat,lng:c.lng},zoom:liveMap.getZoom()};
       setZoomVars(mapView.zoom,"live");
+      updateCompass(liveMap.getBearing());
+      refreshStreetLabelRot(false);
       positionLiveClusters();
       positionUserStar();
     });
+  });
+  liveMap.on("rotateend",()=>{
+    if(!liveMap)return;
+    updateCompass(liveMap.getBearing());
+    refreshStreetLabelRot(true);
+    refreshFan(); /* fan offsets are screen-space; refan turned */
   });
   liveMap.on("click",()=>{
     /* Empty-area click closes the card. Pin clicks are stopped in
@@ -1185,7 +1239,8 @@ function createLiveMap(){
       const wrap=document.createElement("div");
       wrap.style.pointerEvents="none";
       wrap.appendChild(el);
-      const m=new maplibregl.Marker({element:wrap,anchor:"bottom"})
+      const m=new maplibregl.Marker({element:wrap,anchor:"bottom",
+        rotationAlignment:"viewport",pitchAlignment:"viewport"})
         .setLngLat([lng,lat]).addTo(liveMap);
       liveMarkers.push(m);
     };
@@ -1266,8 +1321,8 @@ function mountLive(mode){
 /* --- static fallback: stored static map image + projected markers --- */
 const STATIC={centerLat:53.9035,centerLng:27.5363,zoom:13};
 let stage=null,stageW=1600,stageH=1000,coverS=1;
-let view={x:0,y:0,s:1},suppressClick=false,staticHandlers=false;
-const pointers=new Map();let pinchDist=0,dragMoved=0;
+let view={x:0,y:0,s:1,r:0},suppressClick=false,staticHandlers=false;
+const pointers=new Map();let pinchDist=0,pinchAngle=0,dragMoved=0,staticRotated=false;
 /* The static fallback projects the same coordinates onto a
    stored picture, so a weak connection still gets a true map. */
 function project(lng,lat){
@@ -1279,10 +1334,62 @@ function project(lng,lat){
   return{x:(lng+180)/360*scale-cx+stageW/2,
          y:(0.5-Math.log((1+sin)/(1-sin))/(4*Math.PI))*scale-cy+stageH/2};
 }
+/* Static-stage geometry under rotation: screen = T + R(-r)·s·p,
+   where r is the bearing (north swings counter-clockwise as the
+   bearing grows). Markers/bubbles/upright labels counter-rotate
+   by --counter so they stay readable; street names keep their
+   street angle, flipped readable by updateStaticLabelRot. */
+function staticToScreen(pt){
+  const r=(view.r||0)*Math.PI/180,cos=Math.cos(r),sin=Math.sin(r);
+  const x=pt.x*view.s,y=pt.y*view.s;
+  return{x:view.x+x*cos+y*sin,y:view.y-x*sin+y*cos};
+}
+/* Translation that lands stage point pt on screen point
+   (sx,sy) at scale sc, under the current bearing. */
+function staticCenterT(pt,sc,sx,sy){
+  const r=(view.r||0)*Math.PI/180,cos=Math.cos(r),sin=Math.sin(r);
+  const x=pt.x*sc,y=pt.y*sc;
+  return{x:sx-(x*cos+y*sin),y:sy-(-x*sin+y*cos)};
+}
+let lastStaticRotBucket=null;
+function updateStaticLabelRot(force){
+  const r=view.r||0,bucket=Math.round(r);
+  if(!force&&bucket===lastStaticRotBucket)return;
+  lastStaticRotBucket=bucket;
+  for(const e of staticStreetLabels){
+    if(e.kind!=="label")continue;
+    if(e.group.indexOf("tier")!==0&&e.group!=="avenue"&&e.group!=="river")continue;
+    e.el.style.setProperty("--rot",(readableRot(e.rot||0,r)+r)+"deg");
+  }
+}
+function rotateStaticBy(delta,cx,cy,animate){
+  if(!stage||!delta)return;
+  if(cx===undefined){cx=innerWidth/2;cy=innerHeight/2;}
+  const a=-delta*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+  const dx=view.x-cx,dy=view.y-cy;
+  view.x=cx+dx*cos-dy*sin;
+  view.y=cy+dx*sin+dy*cos;
+  view.r=(view.r||0)+delta;
+  mapBearing=normBearing(view.r);
+  if(animate&&!REDUCED.matches){
+    stage.style.transition="transform .32s ease";
+    setTimeout(()=>{if(stage)stage.style.transition="";refreshFan();},360);
+  }
+  clampView();applyView();
+}
+function rotateStaticTo(target,animate){
+  const delta=norm180(target-(view.r||0));
+  if(delta)rotateStaticBy(delta,innerWidth/2,innerHeight/2,animate);
+  else if(animate)refreshFan();
+}
 function applyView(){
   if(!stage)return;
-  stage.style.transform="translate("+view.x+"px,"+view.y+"px) scale("+view.s+")";
+  const r=view.r||0;
+  stage.style.transform="translate("+view.x+"px,"+view.y+"px) rotate("+(-r)+"deg) scale("+view.s+")";
   stage.style.setProperty("--mk-scale",String(1/view.s));
+  stage.style.setProperty("--counter",r+"deg");
+  if(!mapLive)updateCompass(r);
+  updateStaticLabelRot(false);
   const eff=STATIC.zoom+Math.log2(view.s/coverS);
   setZoomVars(eff,"static");
   const band=Math.floor(eff*4);
@@ -1356,8 +1463,11 @@ function cullStaticLabels(eff){
     const charW=(lang==="zh"?g.base:g.base*0.56)*fs*lf*lblVpf();
     const w=text.length*charW+text.length*g.base*g.ls*lsf*fs*lblVpf()+(r.kind==="label"?6:20);
     const h=(g.base+7)*fs*lblVpf();
-    const cx=r.x+(r.anchor?(r.anchor+w/2)/view.s:0),cy=r.y;
-    const rad=Math.abs(r.rot||0)*Math.PI/180;
+    const brg=(view.r||0)*Math.PI/180;
+    const cx=r.x+(r.anchor?Math.cos(brg)*(r.anchor+w/2)/view.s:0),
+          cy=r.y+(r.anchor?Math.sin(brg)*(r.anchor+w/2)/view.s:0);
+    const effRot=r.kind==="label"?readableRot(r.rot||0,view.r||0):0;
+    const rad=Math.abs(effRot)*Math.PI/180;
     const bw=(w*Math.cos(rad)+h*Math.sin(rad))/view.s;
     const bh=(w*Math.sin(rad)+h*Math.cos(rad))/view.s;
     const pad=(g.prio<=2?7:g.prio<=4?5:3.5)/view.s;
@@ -1395,6 +1505,9 @@ function clampView(){
      background, with off-image clusters/labels stranded around it
      (the "地图崩了" report). The basemap now always fills the screen. */
   view.s=Math.min(Math.max(view.s,coverS),coverS*6);
+  /* Turned stage: the north-up edge clamps would yank the map;
+     pan freely and let the compass bring it home. */
+  if(Math.abs(norm180(view.r||0))>0.01)return;
   /* Right/bottom edges may not enter the screen (no blank strip there),
      but the top/left may slide in up to 150px: a category whose markers
      sit near the static image's top edge (e.g. Zhdanovichi station) needs
@@ -1408,7 +1521,7 @@ function clampView(){
 function animateView(x,y,s){
   if(!stage)return;
   stage.style.transition="transform .5s ease";
-  view={x:x,y:y,s:s};clampView();applyView();
+  view={x:x,y:y,s:s,r:view.r||0};clampView();applyView();
   setTimeout(()=>{if(stage)stage.style.transition="";},540);
 }
 function fitStatic(animate){
@@ -1419,7 +1532,7 @@ function fitStatic(animate){
   const x=(innerWidth-stageW*coverS)/2-Math.min(innerWidth<=600?88:60,slack),
         y=(innerHeight-stageH*coverS)/2;
   if(animate)animateView(x,y,coverS);
-  else{view={x:x,y:y,s:coverS};applyView();}
+  else{view={x:x,y:y,s:coverS,r:view.r||0};applyView();}
 }
 function zoomStaticBy(f,cx,cy){
   const ns=Math.min(Math.max(view.s*f,coverS),coverS*6);
@@ -1464,7 +1577,7 @@ function buildStatic(){
   }
   for(const r of AREAS){
     const el=document.createElement("div");
-    el.className="map-label sub-label kind-"+r[4];
+    el.className="map-label sub-label upright kind-"+r[4];
     el.textContent=lang==="zh"?r[0]:r[1];
     const pos=project(r[2],r[3]);
     if(pos.x<-80||pos.x>stageW+80||pos.y<-40||pos.y>stageH+40)continue;
@@ -1508,18 +1621,26 @@ function showStaticFallback(){
   document.body.classList.remove("map-live");document.body.classList.add("map-static");
   if(mapHandle){try{mapHandle.destroy();}catch(e){}mapHandle=null;}
   $("#liveMap").innerHTML="";
-  if(!stage)buildStatic();else refreshFan();
+  if(!stage)buildStatic();
+  if(Math.abs(norm180((view.r||0)-mapBearing))>0.01)
+    rotateStaticTo(mapBearing,false);
+  else{updateCompass(view.r||0);refreshFan();}
 }
 function attachStaticHandlers(){
   if(staticHandlers)return;staticHandlers=true;
   const c=$("#staticMap");
+  c.addEventListener("contextmenu",e=>e.preventDefault());
   c.addEventListener("pointerdown",e=>{
     if(!stage)return;
-    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    /* PC right-drag (or Ctrl-drag) turns the map, mirroring the
+       live renderer's dragRotate; left-drag still pans. */
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,
+      rotate:e.button===2||(e.button===0&&e.ctrlKey)});
     dragMoved=0;
     if(pointers.size===2){
       const pts=[...pointers.values()];
       pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      pinchAngle=Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x);
       for(const id of pointers.keys()){try{c.setPointerCapture(id);}catch(err){}}
     }
     /* No capture for a single pointer yet: capturing on pointerdown
@@ -1530,23 +1651,36 @@ function attachStaticHandlers(){
   c.addEventListener("pointermove",e=>{
     if(!stage||!pointers.has(e.pointerId))return;
     const prev=pointers.get(e.pointerId);
-    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,rotate:prev.rotate});
     if(pointers.size===1){
       const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
       dragMoved+=Math.abs(dx)+Math.abs(dy);
       if(dragMoved>6&&!c.hasPointerCapture(e.pointerId)){
         try{c.setPointerCapture(e.pointerId);}catch(err){}}
-      view.x+=dx;view.y+=dy;clampView();applyView();
+      if(prev.rotate){
+        staticRotated=true;
+        rotateStaticBy(dx*0.45,innerWidth/2,innerHeight/2,false);
+      }else{view.x+=dx;view.y+=dy;clampView();applyView();}
     }else if(pointers.size===2){
       const pts=[...pointers.values()];
       const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-      if(pinchDist>0)zoomStaticBy(d/pinchDist,(pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2);
-      pinchDist=d;dragMoved=99;
+      const ang=Math.atan2(pts[1].y-pts[0].y,pts[1].x-pts[0].x);
+      let dAng=(ang-pinchAngle)*180/Math.PI;
+      if(dAng>180)dAng-=360;else if(dAng<-180)dAng+=360;
+      const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+      /* Fingers twisting clockwise turn the map clockwise:
+         bearing falls. Pinch zoom rides the same gesture. */
+      if(Math.abs(dAng)>0.05){staticRotated=true;rotateStaticBy(-dAng,mx,my,false);}
+      if(pinchDist>0)zoomStaticBy(d/pinchDist,mx,my);
+      pinchDist=d;pinchAngle=ang;dragMoved=99;
     }
   });
   const release=e=>{
     pointers.delete(e.pointerId);
+    if(pointers.size===1){ /* one finger left: restart its pan */
+      const left=[...pointers.values()][0];left.rotate=false;}
     if(dragMoved>6){suppressClick=true;setTimeout(()=>suppressClick=false,80);}
+    if(staticRotated&&pointers.size===0){staticRotated=false;refreshFan();}
   };
   c.addEventListener("pointerup",release);
   c.addEventListener("pointercancel",release);
@@ -1557,12 +1691,43 @@ function attachStaticHandlers(){
   },{passive:false});
   c.addEventListener("dblclick",e=>{if(stage)zoomStaticBy(1.6,e.clientX,e.clientY);});
 }
-/* Bottom-right tool row drives both map paths. Live: zoom
-   through the MapLibre map object. Static: zoom the stage; both
-   are always north-up. */
+/* Bottom-right tool row drives both map paths. Live: zoom and
+   rotation through the MapLibre map object. Static: zoom and
+   rotation on the stage, same bearing, same compass. */
 $("#zoomIn").onclick=()=>{if(mapLive&&liveMap){liveMap.zoomIn({duration:REDUCED.matches?0:320});return;}if(stage)zoomStaticBy(1.4,innerWidth/2,innerHeight/2);};
 $("#zoomOut").onclick=()=>{if(mapLive&&liveMap){liveMap.zoomOut({duration:REDUCED.matches?0:320});return;}if(stage)zoomStaticBy(1/1.4,innerWidth/2,innerHeight/2);};
-$("#compassBtn").onclick=()=>{if(mapLive&&liveMap&&(liveMap.getBearing()||liveMap.getPitch())){liveMap.easeTo({bearing:0,pitch:0,duration:REDUCED.matches?0:420});return;}toast(t().northUp);};
+$("#compassBtn").onclick=()=>{
+  if(mapLive&&liveMap){
+    if(Math.abs(norm180(liveMap.getBearing()))>0.01||liveMap.getPitch())
+      liveMap.easeTo({bearing:0,pitch:0,duration:REDUCED.matches?0:420});
+    else toast(t().northUp);
+    return;
+  }
+  if(stage&&Math.abs(norm180(view.r||0))>0.01)rotateStaticTo(0,true);
+  else toast(t().northUp);
+};
+$("#map").addEventListener("contextmenu",e=>e.preventDefault());
+/* Keyboard rotation: A / ArrowLeft turns left, D / ArrowRight
+   turns right, 15° a press (Shift 45°), hold to keep turning.
+   Capture phase so the live map's own arrow-key pan never sees
+   left/right; typing in search or any field is untouched. */
+addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||mode!=="map")return;
+  const tg=e.target;
+  if(tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA"||
+     tg.tagName==="SELECT"||tg.isContentEditable))return;
+  let delta=0;
+  if(e.key==="a"||e.key==="A"||e.key==="ArrowLeft")delta=-1;
+  else if(e.key==="d"||e.key==="D"||e.key==="ArrowRight")delta=1;
+  else return;
+  delta*=e.shiftKey?45:15;
+  e.preventDefault();e.stopPropagation();
+  if(mapLive&&liveMap)
+    liveMap.rotateTo(liveMap.getBearing()+delta,
+      {duration:REDUCED.matches?0:280});
+  else if(stage)rotateStaticBy(delta,innerWidth/2,innerHeight/2,true);
+},true);
+updateCompass(0);
 /* User location star (deep-green, gold-edged): placed on a
    successful geolocation fix and repositioned with the camera on
    both map paths, so it stays on the user while panning/zooming. */
@@ -1571,8 +1736,8 @@ function positionUserStar(){
   if(!userPos){el.classList.remove("on");return;}
   let x,y;
   if(mapLive&&liveMap){const pt=liveMap.project([userPos.lng,userPos.lat]);x=pt.x;y=pt.y;}
-  else if(stage){const pt=project(userPos.lng,userPos.lat);
-    x=view.x+pt.x*view.s;y=view.y+pt.y*view.s;}
+  else if(stage){const pt=staticToScreen(project(userPos.lng,userPos.lat));
+    x=pt.x;y=pt.y;}
   else{el.classList.remove("on");return;}
   el.style.left=x+"px";el.style.top=y+"px";el.classList.add("on");
 }
@@ -1586,7 +1751,8 @@ $("#locateBtn").onclick=()=>{
     setMode("map");
     if(mapLive){mapView={center:{lat:lat,lng:lng},zoom:14.6};mountLive();}
     else if(stage){const pt=project(lng,lat),sc=Math.min(Math.max(view.s,coverS*2.4),coverS*6);
-      animateView(innerWidth/2-pt.x*sc,innerHeight/2-pt.y*sc,sc);}
+      const tt=staticCenterT(pt,sc,innerWidth/2,innerHeight/2);
+      animateView(tt.x,tt.y,sc);}
     positionUserStar();
     toast(t().located);
   },()=>toast(t().locateFail),{timeout:9000,maximumAge:60000});
@@ -1843,19 +2009,23 @@ function positionStaticClusters(){
   [...staticClustersEl.children].forEach((el,i)=>{
     const c=clusters[i];if(!c)return;
     const pt=project(c.lng,c.lat),r=clusterSize(c.n)/2+4;
-    const sx=view.x+pt.x*view.s,sy=view.y+pt.y*view.s;
-    const[ax,ay]=avoidLanes(sx,sy,r);
-    el.style.left=(pt.x+(ax-sx)/view.s)+"px";
-    el.style.top=(pt.y+(ay-sy)/view.s)+"px";});
+    const scr=staticToScreen(pt);
+    const[ax,ay]=avoidLanes(scr.x,scr.y,r);
+    /* Lane nudge is screen-space; convert back into stage units
+       through the inverse rotation. */
+    const brg=(view.r||0)*Math.PI/180,cos=Math.cos(brg),sin=Math.sin(brg);
+    const nx=(ax-scr.x)/view.s,ny=(ay-scr.y)/view.s;
+    el.style.left=(pt.x+nx*cos-ny*sin)+"px";
+    el.style.top=(pt.y+nx*sin+ny*cos)+"px";});
 }
 function positionLiveClusters(){
   const live=$("#liveClusters");
   if(!live||!clusters.length)return;
-  const scale=512*Math.pow(2,liveZoom);
-  const cx=(mapView.center.lng+180)/360*scale,cy=mercY(mapView.center.lat)*scale;
   [...live.children].forEach((el,i)=>{const c=clusters[i];if(!c)return;
-    const[ax,ay]=avoidLanes((c.lng+180)/360*scale-cx+innerWidth/2,
-      mercY(c.lat)*scale-cy+innerHeight/2,clusterSize(c.n)/2+4);
+    /* True projection, so bubbles ride the map while it turns. */
+    const pt=liveMap?liveMap.project([c.lng,c.lat])
+      :{x:innerWidth/2,y:innerHeight/2};
+    const[ax,ay]=avoidLanes(pt.x,pt.y,clusterSize(c.n)/2+4);
     el.style.left=ax+"px";el.style.top=ay+"px";});
 }
 function clusterZoom(c){
@@ -1863,7 +2033,8 @@ function clusterZoom(c){
   if(mapLive){mapView={center:{lat:c.lat,lng:c.lng},zoom:Math.min(Math.max(liveZoom+1.7,10.9),15.2)};mountLive();}
   else if(stage){const pt=project(c.lng,c.lat);
     const sc=Math.min(Math.max(view.s*1.9,coverS*1.6),coverS*6);
-    animateView(innerWidth/2-pt.x*sc,innerHeight/2-pt.y*sc,sc);}
+    const tt=staticCenterT(pt,sc,innerWidth/2,innerHeight/2);
+    animateView(tt.x,tt.y,sc);}
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest?e.target.closest(".cluster"):null;
@@ -1993,7 +2164,8 @@ function fitToList(list){
       const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
       const sc=Math.min(Math.max(Math.min(innerWidth*0.92/(bw+110),innerHeight*0.8/(bh+130)),coverS),coverS*6);
       const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-      animateView(innerWidth/2-cx*sc,innerHeight*0.54-cy*sc,sc);
+      const tt=staticCenterT({x:cx,y:cy},sc,innerWidth/2,innerHeight*0.54);
+      animateView(tt.x,tt.y,sc);
     }
   }
   if(mapHandle&&!mapFailed){mapView={center:center,zoom:zoom};mountLive();}
@@ -2811,9 +2983,10 @@ function flyTo(p){
     const s=Math.min(Math.max(view.s,coverS*2.4),coverS*6);
     const sheet=sheetLayout();
     const cardLane=innerWidth>1180||innerHeight>920?462:452;
-    const tx=(sheet?innerWidth/2:(innerWidth-cardLane)/2)-rec.x*s;
-    const ty=(sheet?innerHeight*0.32:innerHeight/2)-rec.y*s;
-    animateView(tx,ty,s);
+    const tt=staticCenterT(rec,s,
+      sheet?innerWidth/2:(innerWidth-cardLane)/2,
+      sheet?innerHeight*0.32:innerHeight/2);
+    animateView(tt.x,tt.y,s);
   }
 }
 function select(id,opts){
@@ -2978,7 +3151,8 @@ function applyLang(){
   $("#cats").setAttribute("aria-label",t().catsLab);
   $("#clearSearch").setAttribute("aria-label",t().clearSearch);
   $("#map").setAttribute("aria-label",t().mapLab);
-  [["#zoomIn",t().zoomIn],["#zoomOut",t().zoomOut],["#compassBtn",t().compass],["#locateBtn",t().locate]].forEach(([sel,lab])=>{const b=$(sel);b.setAttribute("aria-label",lab);b.title=lab;});
+  [["#zoomIn",t().zoomIn],["#zoomOut",t().zoomOut],["#locateBtn",t().locate]].forEach(([sel,lab])=>{const b=$(sel);b.setAttribute("aria-label",lab);b.title=lab;});
+  updateCompass(mapBearing);
   refresh();
   if(selectedId)renderDetail(byId(selectedId));
 }
