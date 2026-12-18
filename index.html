@@ -35,7 +35,7 @@
      out from behind each other (desktop; mobile uses 8px for both). */
   --edge:12px; --gap:12px;
   /* Desktop bottom row, one shared height （设计规范）: the setting
-     trio (left), the 地图/图鉴 mode bar (centre) and the six map
+     trio (left), the 地图/图鉴 mode bar (centre) and the four map
      tools (right) all stand --bottom-h tall on the same bottom
      edge, so their top edges and visual centres line up. The
      right-hand tools are square rounded rectangles — width
@@ -47,7 +47,7 @@
   --bottom-h:54px; --tool:var(--bottom-h);
   /* Control-button outline （设计规范：PC 与平板轮廓统一）: one rounded-
      rectangle radius for the standalone bottom-row buttons — the
-     setting trio and the six map tools — on PC and tablet alike.
+     setting trio and the four map tools — on PC and tablet alike.
      Rounded rectangle over circle because the PC trio carries text
      （中/Р、关于/О проекте) that a circle would cramp or force
      icon-only, it echoes the brand plate / search / card panels,
@@ -193,7 +193,7 @@ body.night #map canvas,body.night .static-stage img{filter:invert(.875) hue-rota
 .actbtn span{white-space:nowrap}
 .actbtn:hover{border-color:var(--gold-line)}
 /* PC bottom lane, equal widths within each group （设计规范：左三钮彼此
-   等宽、右六个小功能图标彼此等宽，看上去更舒服）: the right
+   等宽、右四个小功能图标彼此等宽，看上去更舒服）: the right
    tools already share one square size (--tool), so the left three
    get one fixed width instead of sizing to their labels （中/Р vs
    sun vs 关于）. Russian 关于 reads О проекте, so lang-ru widens
@@ -386,7 +386,7 @@ body.night .detail .topichip{color:#E8A0A8;border-color:#AE404C}
 .modebar .aboutBtn{display:none}
 .tools{position:absolute;z-index:25;right:var(--edge);bottom:16px;display:flex;flex-direction:row;align-items:center;gap:8px;transition:opacity .25s ease,visibility .25s}
 /* One horizontal tool row along the bottom-right for both map
-   paths （设计规范）: zoom +/-, compass, locate, reset, fullscreen,
+   paths （设计规范）: zoom +/-, compass, locate,
    sharing the mode bar's bottom lane so the detail card above
    it can stretch down to that lane. */
 body.atlas-on .tools{opacity:0;visibility:hidden;pointer-events:none}
@@ -403,8 +403,8 @@ body.atlas-on .tools{opacity:0;visibility:hidden;pointer-events:none}
   .actbtn{padding:6px 8px;font-size:12.5px}
 }
 @media (min-width:921px) and (max-width:1024px){
-  /* Still one shared height, stepped to 46px: at 54px the six
-     square tools (364px) would reach the centred mode bar in
+  /* Still one shared height, stepped to 46px: at 54px the four
+     square tools would reach the centred mode bar in
      this band, Russian labels included. */
   :root{--bottom-h:46px}
   .tools{--tool:46px}
@@ -1004,9 +1004,6 @@ body.night .modal .badge{
    under the detail card. */
 #liveMap .maplibregl-ctrl-top-right,
 #liveMap .maplibregl-ctrl-attrib{display:none!important}
-body.ui-hidden .topbar,body.ui-hidden .cats,body.ui-hidden .osm-attr,
-body.ui-hidden .actions,body.ui-hidden .modebar,body.ui-hidden .detail{
-  opacity:0;visibility:hidden;pointer-events:none}
 .topbar,.cats,.osm-attr,.actions,.modebar{transition:opacity .25s ease,visibility .25s,padding .25s ease}
 /* Detail card enter/leave is WAAPI-driven (detailMotion); no CSS
    transition on opacity/transform may compete with it. */
@@ -1394,7 +1391,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
    底行同行 （设计规范，取代上文设置组/工具组的位置）: tablet portrait
    and landscape alike, the small marks move down into the
    地图/图鉴 row — the three round setting buttons at the lower
-   left, the six map tools spread horizontally at the lower
+   left, the four map tools spread horizontally at the lower
    right, the mode bar between them — all three groups sharing
    one bottom edge on one horizontal line, distributed across
    the width. The mode bar centres in the space between the two
@@ -1407,7 +1404,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
        (max-width:1180px) and (orientation:landscape) and (max-height:920px){
   body{--c-toolgap:6px;--c-groupgap:12px;
     --c-leftw:calc(3*var(--c-act) + 16px);
-    --c-toolsw:calc(6*var(--c-tool) + 5*var(--c-toolgap))}
+    --c-toolsw:calc(4*var(--c-tool) + 3*var(--c-toolgap))}
   .bottomleft{bottom:calc(var(--edge) + var(--safe-b))}
   .tools{flex-direction:row;gap:var(--c-toolgap);
     bottom:calc(var(--edge) + var(--safe-b))}
@@ -1477,27 +1474,16 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
    instead of centring in the space between the side groups.
    Its width shrinks to whatever the wider side group leaves
    on both sides of the centre, so centring never overlaps a
-   neighbour. Tablet portrait alone relieves the squeeze by
-   lifting the zoom +/− pair into a row above the right-hand
-   row, aligned over its last two buttons （复位/全屏）; the
-   remaining four tools, the setting trio and the mode bar
-   stay in the bottom row, flush and same height. Phone
-   layouts are untouched by the lift. */
+   neighbour. With four tools the right-hand row is narrow
+   enough that tablet portrait keeps everything — tools,
+   setting trio and mode bar — in the one bottom row, flush
+   and same height. Phone layouts are untouched. */
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
+  /* Four tools only （放大/缩小/指北针/定位）: one row in the
+     bottom lane, flush with the setting trio and mode bar —
+     no lifted zoom row needed any more. */
   body{--c-toolsw:calc(4*var(--c-tool) + 3*var(--c-toolgap))}
-  .tools{display:grid;gap:var(--c-toolgap);
-    grid-template-columns:repeat(4,var(--c-tool));
-    grid-template-rows:repeat(2,var(--c-tool))}
-  .tools #zoomIn{grid-column:3;grid-row:1}
-  .tools #zoomOut{grid-column:4;grid-row:1}
-  .tools #compassBtn{grid-column:1;grid-row:2}
-  .tools #locateBtn{grid-column:2;grid-row:2}
-  .tools #resetView{grid-column:3;grid-row:2}
-  .tools #fullMap{grid-column:4;grid-row:2}
-  /* A tall detail postcard now ends above the lifted zoom row
-     instead of covering it. */
-  .detail{max-height:calc(100dvh - var(--edge) - var(--brand-h) - 62px
-    - var(--c-lane) - var(--c-tool) - var(--c-toolgap) - 8px)}
+  .tools{flex-direction:row;gap:var(--c-toolgap)}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait),
        (max-width:1180px) and (orientation:landscape) and (max-height:920px){
@@ -1538,7 +1524,7 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
 /* ================================================================
    按钮轮廓统一 （设计规范）: PC and tablet share the rounded-rectangle
    outline (--btn-r) for the standalone bottom-row buttons — the
-   setting trio and the six map tools, compass included. PC
+   setting trio and the four map tools, compass included. PC
    already wore it (the compass was the lone circle, now retired
    above); tablet wore circles, so this block restates only the
    radius for the tablet ranges — portrait 601–1024 and landscape
@@ -1807,8 +1793,6 @@ body.detail-open .toast{left:calc((100vw - var(--detail-right) - var(--detail-w)
   <button id="zoomOut" aria-label="缩小">−</button>
   <button id="compassBtn" aria-label="指北针 · 回正北方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 15.4 12 12 10.2 8.6 12Z" fill="#CE1126"/><path d="M12 21.4 8.6 12l3.4 1.8 3.4-1.8Z" fill="currentColor" opacity=".55"/></svg></button>
   <button id="locateBtn" aria-label="定位到我的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.4" fill="currentColor" stroke="none"/></svg></button>
-  <button id="resetView" aria-label="复位"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-  <button id="fullMap" aria-label="全屏地图" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 <main class="atlas" id="atlas">
   <div class="atlas-inner">
