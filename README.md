@@ -15,7 +15,6 @@ bilingual, no account, no login, open and use.
 - 🌐 Live site / 在线使用: https://alexliu-369.github.io/CityGlow/
 - 👤 Author / maintainer · 作者: Alex Liu — https://github.com/AlexLiu-369
 - 🗺️ Engine repository · 引擎仓: https://github.com/AlexLiu-369/CityGlow
-- 📍 Minsk data repository · 明斯克数据仓: https://github.com/AlexLiu-369/CityGlow-Minsk
 
 ## Why CityGlow · 为什么做它
 
@@ -39,13 +38,14 @@ Principles · 原则:
   拆除信息墙：核实才写，未核实留空，绝不猜测。
 - **No funnel** — no accounts, no ads, no paid ranking.
   不引流：无账号、无广告、无付费排名。
-- **Open source** — engine, data and basemap under open licences.
-  开源开放：引擎、数据与底图均采用开放许可。
+- **Open source** — this engine is open source (AGPL-3.0); place-data
+  corrections are taken in this repository's Issues.
+  开源开放：引擎开源（AGPL-3.0），地点数据纠错在本仓 Issues 受理。
 
 ## Features · 功能
 
 - 🗂️ **8 categories / 56 subcategories** — 餐饮 · 住宿 · 交通 · 游览 ·
-  购物 · 娱乐 · 学校 · 办事，plus a **精选 (featured, 671)** switch
+  购物 · 娱乐 · 学校 · 办事，plus a **精选 (featured, 670)** switch
   that stacks with any category.
 - 🔍 **Bilingual search** — Chinese and Russian names, aliases and
   metro station numbers.
@@ -63,31 +63,32 @@ Principles · 原则:
 
 | Category 分类 | Places 地点 |
 | --- | ---: |
-| 餐饮 Dining | 354 |
+| 餐饮 Dining | 355 |
 | 住宿 Lodging | 130 |
 | 交通 Transport | 55 |
 | 游览 Sightseeing | 217 |
-| 购物 Shopping | 754 |
-| 娱乐 Entertainment | 247 |
-| 学校 Education | 143 |
+| 购物 Shopping | 762 |
+| 娱乐 Entertainment | 246 |
+| 学校 Education | 135 |
 | 办事 Services | 1,197 |
 | **Total 合计** | **3,097** |
-| 精选 Featured | 671 |
+| 精选 Featured | 670 |
 
 ## Architecture · 架构
 
 - Pure frontend static site (HTML/CSS/JS): no backend, no database,
   no tracking. 纯前端静态站：无后端、无数据库、无追踪。
 - Basemap: self-hosted PMTiles (OpenStreetMap data, ODbL) rendered
-  with MapLibre GL. The archive is stored base64-encoded in eight
-  parts under `assets/pmtiles-00.txt` … `assets/pmtiles-22.txt` and
-  reassembled in the browser by `index.html`; any plain static host
-  (including GitHub Pages) can serve it as-is.
-- Place data for Minsk lives in the companion
-  [CityGlow-Minsk](https://github.com/AlexLiu-369/CityGlow-Minsk)
-  repository. **One city, one map**: add a city by adding a data
-  repository and reusing this engine — the engine hardcodes no city.
-  一城一图：新增城市只需新增数据仓，引擎复用、不写死任何城市。
+  with MapLibre GL. The archive is stored base64-encoded in 23 parts,
+  `assets/pmtiles-00.txt` … `assets/pmtiles-22.txt` (the first part is
+  about 2.97 MiB), and reassembled in the browser by `index.html`;
+  any plain static host (including GitHub Pages) can serve it as-is.
+- Mural photographs and the static fallback map images are likewise
+  stored base64-encoded as `assets/*.b64.txt` (41 murals,
+  `assets/mural-min-*.jpg.b64.txt`) and decoded in the browser.
+- **One city, one map**: the engine hardcodes no city; a new city
+  reuses this engine with its own place dataset.
+  一城一图：引擎不写死任何城市，新增城市复用引擎、配自己的地点数据。
 
 ## Develop · 本地运行
 
@@ -101,18 +102,18 @@ python3 -m http.server
 
 ## Contributing · 参与贡献
 
-Corrections, new places and new cities are welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md). Please keep the verification bar:
-a place enters the map only with a checkable source.
+Corrections, new places and new cities are welcome — open an Issue
+in this repository (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Please keep the verification bar: a place enters the map only with
+a checkable source.
 
-欢迎纠错、补充地点与新增城市，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-请守住核验门槛：地点入图须有可查来源。
+欢迎纠错、补充地点与新增城市：请在本仓 Issues 提交，见
+[CONTRIBUTING.md](CONTRIBUTING.md)。请守住核验门槛：地点入图须有可查来源。
 
 ## Licence · 许可
 
 - Code 代码: GNU AGPL-3.0 (see [LICENSE](LICENSE)).
-- Curated place data 精选地点数据: CC BY-NC-SA 4.0
-  (see [CityGlow-Minsk](https://github.com/AlexLiu-369/CityGlow-Minsk)).
+- Curated place data 精选地点数据: CC BY-NC-SA 4.0.
 - Basemap data 底图数据: © OpenStreetMap contributors, ODbL.
 - Brand 品牌: "CityGlow / 城市光标 / Минск·Светоград" name and badge
   are reserved (see [TRADEMARK.md](TRADEMARK.md)); forks must rename.
