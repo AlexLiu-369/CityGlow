@@ -525,6 +525,41 @@ for(const p of PLACES){const pr=p.properties;
     ].filter(f=>f[0]);}
 /* Search forgives mixed scripts: a query typed in Chinese,
    Russian or Latin letters should still find the same doorway. */
+/* Need-based search: newcomers type what they need to do, not a
+   shop name. Each everyday phrase maps onto existing level-2
+   subcategories only (no invented categories); hits merge with
+   name search by score, so a place never appears twice. */
+const NEED_SYN={
+ "换钱":["银行"],"换汇":["银行"],"取款":["银行"],"取钱":["银行"],"办银行卡":["银行"],"银行卡":["银行"],"交学费":["银行"],"汇款":["银行"],"atm":["银行"],
+ "办电话卡":["运营商"],"电话卡":["运营商"],"手机卡":["运营商"],"办卡":["运营商"],"流量":["运营商"],"宽带":["运营商"],
+ "体检":["门诊","医院"],"看病":["门诊","医院"],"挂号":["门诊","医院"],"牙医":["门诊"],"看牙":["门诊"],"急诊":["医院"],
+ "办居留":["移民登记"],"居留":["移民登记"],"落地签":["移民登记"],"注册":["移民登记"],"延签":["移民登记"],"签证延期":["移民登记"],
+ "买药":["药店"],"药品":["药店"],"感冒药":["药店"],
+ "理发":["美容美发"],"剪头发":["美容美发"],"美甲":["美容美发"],
+ "打印":["打印照相"],"复印":["打印照相"],"证件照":["打印照相"],"拍照":["打印照相"],
+ "快递":["邮局"],"寄包裹":["邮局"],"寄东西":["邮局"],"收包裹":["邮局"],
+ "修手机":["数码电子"],"买手机":["数码电子"],"买电脑":["数码电子"],"耳机":["数码电子"],
+ "买菜":["超市"],"买日用品":["超市"],"生活用品":["超市"],"洗发水":["超市","美容美发"],
+ "租房":["大学宿舍","青年旅舍","酒店"],"住宿":["大学宿舍","青年旅舍","酒店"],"宿舍":["大学宿舍"],"订酒店":["酒店"],
+ "保险":["保险"],"买保险":["保险"],"报警":["警察局"],"丢东西":["警察局"],
+ "火车票":["火车站"],"买火车票":["火车站"],"坐火车":["火车站"],"长途汽车":["长途枢纽"],"去机场":["长途枢纽"],
+ "学俄语":["语言机构"],"俄语课":["语言机构"],"配眼镜":["眼镜店"],"眼镜":["眼镜店"],
+ "二手":["二手商店"],"借书":["图书馆"],"自习":["图书馆"],"健身":["体育场馆"],"游泳":["体育场馆"],
+ "看电影":["电影院"],"洗澡":["洗浴休闲"],"桑拿":["洗浴休闲"],"面包":["面包房"],"蛋糕":["面包房"],
+ "护照":["使馆"],"大使馆":["使馆"],"领事馆":["使馆"],"报团":["旅行社"],"旅游团":["旅行社"],
+ "学车":["驾校"],"考驾照":["驾校"],"乐器":["乐器店"],"买衣服":["服饰用品"],"纪念品":["纪念品店"],
+ "散步":["公园广场"],"公园":["公园广场"],"画展":["画廊","展览场馆"],"博物馆":["博物馆"],
+ "公证":["政务服务"],"办证":["政务服务"],"翻译":["政务服务"],
+ "中餐馆":["中餐"],"吃中餐":["中餐"],"火锅":["中餐","各国料理"],"咖啡":["咖啡馆"],"喝咖啡":["咖啡馆"],
+ "买书":["书店"],"文具":["书店","商场"],"商场":["商场"],"逛街":["商场","服饰用品"]};
+const NEED_KEYS=Object.keys(NEED_SYN).map(k=>[norm(k),NEED_SYN[k]]);
+function needSubs(q){
+  const out=new Set();
+  for(const [k,subs] of NEED_KEYS)
+    if(k===q||(q.length>=2&&(k.includes(q)||q.includes(k))))
+      for(const sub of subs)out.add(sub);
+  return out;
+}
 function score(p,q){
   let best=-1;
   for(const [n,w] of p._idx){
@@ -535,11 +570,14 @@ function score(p,q){
 }
 function filtered(){
   const q=norm(query);
+  const syn=q?needSubs(q):null;
   const pool=PLACES.filter(p=>{const pr=p.properties;
     return active.has(pr.category)
       &&(!curated||isCurated(p))&&(!selSub||pr.subcategory===selSub);});
   if(!q)return pool;
-  return pool.map(p=>[score(p,q),p]).filter(x=>x[0]>=0)
+  return pool.map(p=>[Math.max(score(p,q),
+      syn&&syn.has(p.properties.subcategory)?72:-1),p])
+    .filter(x=>x[0]>=0)
     .sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
 }
 

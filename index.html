@@ -609,20 +609,20 @@ body.zoom-low .mk.metro-place:not(.sel),body.density-dot .mk.metro-place:not(.se
 /* Uniform station capsule on every screen: fixed slots for code,
    name, line and distance, so chips align in a column. Long names
    step their font down instead of widening the capsule. */
-.metro-chip{display:inline-grid;grid-template-columns:40px 44px minmax(0,1fr) 56px;align-items:center;column-gap:5px;width:min(312px,100%);box-sizing:border-box;border:1.5px solid var(--mc);color:var(--ink);background:var(--pane);border-radius:999px;padding:3px 10px 3px 4px;font-weight:700;font-size:13.5px;line-height:1.45;vertical-align:middle}
+.metro-chip{display:inline-grid;grid-template-columns:38px 42px minmax(0,1fr) 58px;align-items:center;column-gap:7px;width:min(312px,100%);box-sizing:border-box;border:1.5px solid var(--mc);color:var(--ink);background:var(--pane);border-radius:999px;padding:3px 10px 3px 4px;font-weight:700;font-size:13.5px;line-height:1.45;vertical-align:middle}
 .metro-chip .mcode{font-size:11px;text-align:center;padding-left:0;padding-right:0}
-.metro-chip .mname{white-space:nowrap;overflow:visible}
+.metro-chip .mname{white-space:nowrap;overflow:visible;text-align:center;justify-self:center;min-width:0}
 .metro-chip .mname-long{font-size:12px}
 .metro-chip .mname-xlong{font-size:10.5px;letter-spacing:-.02em}
 .metro-chip .mname-xxlong{font-size:9px;letter-spacing:-.03em}
 .metro-chip .mline{color:var(--mc);font-weight:900;white-space:nowrap;text-align:center}
-.metro-chip .mdist{color:var(--muted);font-weight:700;white-space:nowrap;text-align:right}
+.metro-chip .mdist{color:var(--muted);font-weight:700;white-space:nowrap;text-align:right;justify-self:end;padding-left:8px}
 .metro-pair{display:inline-grid;justify-items:center;row-gap:1px;width:min(312px,100%);vertical-align:middle}
 .metro-pair .metro-chip{width:100%}
 /* Detail transport: chips hug the left, using the full row width. */
-.row-metro{grid-template-columns:48px 1fr;gap:10px;align-items:center}
+.row-metro{grid-template-columns:36px minmax(0,1fr);gap:7px;align-items:center}.row-metro .v{text-align:left}.row-metro .metro-chip,.row-metro .metro-pair{margin-left:0}
 .row-metro .metro-chip,.row-metro .metro-pair{width:100%}
-@media (max-width:760px){.row-metro{grid-template-columns:40px 1fr;gap:8px}.metro-chip{grid-template-columns:36px 40px minmax(0,1fr) 54px;column-gap:4px;font-size:13px;padding-right:8px}.metro-chip .mdist{padding-left:6px}}
+@media (max-width:760px){.row-metro{grid-template-columns:34px minmax(0,1fr);gap:6px}.metro-chip{grid-template-columns:34px 38px minmax(0,1fr) 56px;column-gap:6px;font-size:13px;padding:3px 9px 3px 3px}.metro-chip .mdist{padding-left:8px;font-size:12.5px}.metro-chip .mname-long{font-size:11.5px}.metro-chip .mname-xlong{font-size:10px}.metro-chip .mname-xxlong{font-size:8.5px}}
 .metro-xfer{color:var(--muted);font-weight:900;line-height:1.1;text-align:center}
 .metro-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:2px 0 12px}
 .metro-legend div{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
