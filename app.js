@@ -168,15 +168,17 @@ function metroChipHTML(ruName,chip,dist){
     const code=info.code?'<span class="mcode line-'+info.line+'">'+info.code+"</span>":"";
     const nm=lang==="zh"?info.zh+"站":name;
     const ln=lang==="zh"?info.line+"号线":"линия "+info.line;
-    const dd=dist&&name===ruName?' <span class="mdist">'+(lang==="zh"?"约"+dist+"米":"≈ "+dist+" м")+"</span>":"";
-    const ncls=nm.length>11?" mname-xlong":nm.length>8?" mname-long":"";
+    const dd='<span class="mdist">'+(dist&&name===ruName?(lang==="zh"?"约"+dist+"米":"≈ "+dist+" м"):"")+"</span>";
+    const ncls=nm.length>12?" mname-xxlong":nm.length>10?" mname-xlong":nm.length>8?" mname-long":"";
     return chip?'<span class="metro-chip line-'+info.line+'" title="'+esc(nm+" · "+ln)+'">'+code+
-      '<span class="mname'+ncls+'">'+esc(nm)+'</span><span class="mline">'+ln+"</span>"+dd+"</span>"
+      '<span class="mline">'+ln+'</span><span class="mname'+ncls+'">'+esc(nm)+"</span>"+dd+"</span>"
       :code+esc(nm+" · "+ln);
   };
   let out=one(ruName,m);
   const x=m.xfer?METRO_INFO[m.xfer]:null;
-  if(x)out+='<span class="metro-xfer" aria-hidden="true">⇄</span>'+one(m.xfer,x);
+  if(x&&chip)out='<span class="metro-pair">'+out+
+    '<span class="metro-xfer" aria-hidden="true">⇄</span>'+one(m.xfer,x)+"</span>";
+  else if(x)out+='<span class="metro-xfer" aria-hidden="true">⇄</span>'+one(m.xfer,x);
   return out;
 }
 /* Nearest station within a short walk: 300 m straight-line, about

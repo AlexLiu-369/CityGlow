@@ -609,14 +609,17 @@ body.zoom-low .mk.metro-place:not(.sel),body.density-dot .mk.metro-place:not(.se
 /* Uniform station capsule on every screen: fixed slots for code,
    name, line and distance, so chips align in a column. Long names
    step their font down instead of widening the capsule. */
-.metro-chip{display:inline-grid;grid-template-columns:42px minmax(0,1fr) 56px 60px;align-items:center;column-gap:6px;width:min(312px,100%);box-sizing:border-box;border:1.5px solid var(--mc);color:var(--ink);background:var(--pane);border-radius:999px;padding:3px 11px 3px 4px;font-weight:700;font-size:13.5px;line-height:1.45;vertical-align:middle}
-.metro-chip .mcode{font-size:11px;text-align:center}
-.metro-chip .mname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metro-chip{display:inline-grid;grid-template-columns:40px 44px minmax(0,1fr) 56px;align-items:center;column-gap:5px;width:min(312px,100%);box-sizing:border-box;border:1.5px solid var(--mc);color:var(--ink);background:var(--pane);border-radius:999px;padding:3px 10px 3px 4px;font-weight:700;font-size:13.5px;line-height:1.45;vertical-align:middle}
+.metro-chip .mcode{font-size:11px;text-align:center;padding-left:0;padding-right:0}
+.metro-chip .mname{white-space:nowrap;overflow:visible}
 .metro-chip .mname-long{font-size:12px}
 .metro-chip .mname-xlong{font-size:10.5px;letter-spacing:-.02em}
-.metro-chip .mline{color:var(--mc);font-weight:900;white-space:nowrap}
+.metro-chip .mname-xxlong{font-size:9px;letter-spacing:-.03em}
+.metro-chip .mline{color:var(--mc);font-weight:900;white-space:nowrap;text-align:center}
 .metro-chip .mdist{color:var(--muted);font-weight:700;white-space:nowrap;text-align:right}
-.metro-xfer{color:var(--muted);font-weight:900;margin:0 2px;vertical-align:middle}
+.metro-pair{display:inline-grid;justify-items:center;row-gap:1px;width:min(312px,100%);vertical-align:middle}
+.metro-pair .metro-chip{width:100%}
+.metro-xfer{color:var(--muted);font-weight:900;line-height:1.1;text-align:center}
 .metro-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:2px 0 12px}
 .metro-legend div{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
 .metro-legend .metro{position:static;flex:none;width:28px;height:28px;transform:none}
@@ -789,7 +792,7 @@ body.night .card .tchip2{color:#E8A0A8;border-color:#AE404C}
 .card .addr .pin{flex:none;width:15px;height:15px;color:var(--red)}
 body.night .card .addr .pin{color:#E8A0A8}
 .card .addr .atext{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .addr{flex-wrap:wrap}.card .addr .metro-chip{flex:0 0 min(312px,100%)}
+.card .addr{flex-wrap:wrap}.card .addr .metro-chip,.card .addr .metro-pair{flex:0 0 min(312px,100%)}
 .atlas .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:15px}
 .atlas-more{display:flex;flex-direction:column;align-items:center;gap:11px;padding:24px 0 8px}
 .atlas-more button{display:inline-flex;align-items:center;gap:9px;border:1.5px solid var(--gold-line);
