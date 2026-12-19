@@ -169,8 +169,9 @@ function metroChipHTML(ruName,chip,dist){
     const nm=lang==="zh"?info.zh+"站":name;
     const ln=lang==="zh"?info.line+"号线":"линия "+info.line;
     const dd=dist&&name===ruName?' <span class="mdist">'+(lang==="zh"?"约"+dist+"米":"≈ "+dist+" м")+"</span>":"";
-    return chip?'<span class="metro-chip line-'+info.line+'">'+code+esc(nm)+
-      ' <span class="mline">'+ln+"</span>"+dd+"</span>"
+    const ncls=nm.length>11?" mname-xlong":nm.length>8?" mname-long":"";
+    return chip?'<span class="metro-chip line-'+info.line+'" title="'+esc(nm+" · "+ln)+'">'+code+
+      '<span class="mname'+ncls+'">'+esc(nm)+'</span><span class="mline">'+ln+"</span>"+dd+"</span>"
       :code+esc(nm+" · "+ln);
   };
   let out=one(ruName,m);
