@@ -161,20 +161,50 @@ function metroLabel(ruName,l){
 /* Coloured station-code capsule + name; transfer adds the partner
    station in its own line colour. Used in the map label pill and the
    detail card's transport row. */
-function metroChipHTML(ruName,chip){
+function metroChipHTML(ruName,chip,dist){
   const m=METRO_INFO[ruName];
   if(!m)return esc(ruName);
   const one=(name,info)=>{
     const code=info.code?'<span class="mcode line-'+info.line+'">'+info.code+"</span>":"";
     const nm=lang==="zh"?info.zh+"站":name;
     const ln=lang==="zh"?info.line+"号线":"линия "+info.line;
+    const dd=dist&&name===ruName?' <span class="mdist">'+(lang==="zh"?"约"+dist+"米":"≈ "+dist+" м")+"</span>":"";
     return chip?'<span class="metro-chip line-'+info.line+'">'+code+esc(nm)+
-      ' <span class="mline">'+ln+"</span></span>"
+      ' <span class="mline">'+ln+"</span>"+dd+"</span>"
       :code+esc(nm+" · "+ln);
   };
   let out=one(ruName,m);
   const x=m.xfer?METRO_INFO[m.xfer]:null;
   if(x)out+='<span class="metro-xfer" aria-hidden="true">⇄</span>'+one(m.xfer,x);
+  return out;
+}
+/* Nearest station within a short walk: 300 m straight-line, about
+   one or two streets. Manual metro tags stay; the automatic chip
+   only fills gaps and never duplicates a station or its transfer
+   partner. Transfer stations render both line colours. */
+function nearestMetro(p){
+  const [lon,lat]=p.geometry.coordinates,R=6371000,rad=Math.PI/180;
+  let best=null;
+  for(const b of BASE){
+    const [blon,blat]=b.geometry.coordinates;
+    const h=Math.sin((blat-lat)*rad/2)**2+
+      Math.cos(lat*rad)*Math.cos(blat*rad)*Math.sin((blon-lon)*rad/2)**2;
+    const d=2*R*Math.asin(Math.sqrt(h));
+    if(!best||d<best.dist)best={name:b.properties.name_ru,dist:Math.round(d)};
+  }
+  return best&&best.dist<=300?best:null;
+}
+function metroChipsHTML(p){
+  const manual=p.properties.transport&&p.properties.transport.metro;
+  const near=nearestMetro(p);
+  const covered=new Set();
+  if(manual){covered.add(manual);
+    const mx=METRO_INFO[manual]&&METRO_INFO[manual].xfer;
+    if(mx)covered.add(mx);}
+  let out="";
+  if(manual)out+=metroChipHTML(manual,true,
+    near&&covered.has(near.name)?near.dist:null);
+  if(near&&!covered.has(near.name))out+=metroChipHTML(near.name,true,near.dist);
   return out;
 }
 /* Street labels: 1347 named streets, 1726 label points, from OpenStreetMap
@@ -2266,7 +2296,7 @@ function cardHTML(p){
   const desc=lang==="zh"?pr.description_zh:(pr.description_ru||pr.description_zh);
   const level=t().levels[pr.verification_level]||pr.verification_level;
   const addr=lang==="zh"?(pr.address_zh||pr.address_ru):pr.address_ru;
-  const metro=pr.transport&&pr.transport.metro?METRO_INFO[pr.transport.metro]:null;
+  const metroChips=metroChipsHTML(p);
   const chips=(isCurated(p)
     ?'<span class="tchip2 feat">'+icon("featured")+esc(curatedName())+"</span>":"")+
     (t().status[pr.status]?'<span class="tchip2 warn">'+esc(t().status[pr.status])+"</span>":"")+
@@ -2285,7 +2315,7 @@ function cardHTML(p){
         :'<span class="csummary">'+esc(desc||addr)+"</span>")+
       (chips?'<span class="cmeta">'+chips+"</span>":"")+
       '<span class="addr">'+PIN+'<span class="atext" title="'+esc(addr)+'">'+esc(addr)+"</span>"+
-      (metro&&metro.code?metroChipHTML(pr.transport.metro,true):"")+
+      metroChips+
       "</span></span></button>";
 }
 function renderAtlas(list,keepShown){
@@ -2878,10 +2908,11 @@ function renderDetail(p){
   const funNote=(pr.category==="fun"&&!pr.opening_hours&&pr.website)
     ?'<p class="note">'+esc(t().showtimes)+"</p>":"";
   const practical=section(t().practical,procBlock+(practicalRows?'<div class="rows">'+practicalRows+"</div>":"")+funNote);
+  const metroChips=metroChipsHTML(p);
   const transportInner='<div class="rows">'+
-    (tr.metro?row(t().metro,metroChipHTML(tr.metro,true)):"")+
+    (metroChips?row(t().metro,metroChips):"")+
     (tr.bus?row(t().bus,esc(lang==="zh"?tr.bus:(BUS_RU[pr.id]||tr.bus))):"")+"</div>";
-  const transport=(tr.metro||tr.bus)?section(t().transport,transportInner):"";
+  const transport=(metroChips||tr.bus)?section(t().transport,transportInner):"";
   const addressNav=section(t().addrNav,
     '<div class="addrbox"><div class="lab">'+esc(t().addrLab)+'</div>'+
       '<div class="ru-addr">'+esc(pr.address_ru)+"</div>"+
