@@ -1543,12 +1543,11 @@ function zoomStaticBy(f,cx,cy){
 }
 function staticImgSrc(portrait){
   /* No-labels image in both languages: our staged label layer draws
-     the names, identically staged in Chinese and Russian. Stored
-     base64-encoded like the mural photos (assets/*.b64.txt) so the
-     plain-text repository carries it; buildStatic swaps the data
-     URI in once fetched. Empty alt: a slow or failed load must
-     never paint alternative text over the map corner. */
-  return "assets/minsk-map"+(portrait?"-portrait":"")+"-nolabels.png.b64.txt";
+     the names, identically staged in Chinese and Russian. Real PNG
+     first (cacheable image); buildStatic falls back to the base64
+     text copy if the image fails. Empty alt: a slow or failed load
+     must never paint alternative text over the map corner. */
+  return "assets/minsk-map"+(portrait?"-portrait":"")+"-nolabels.png";
 }
 function buildStatic(){
   const portrait=innerHeight>innerWidth;
@@ -1556,10 +1555,14 @@ function buildStatic(){
   $("#staticMap").innerHTML='<div class="static-stage" id="staticStage" style="width:'+stageW+"px;height:"+stageH+'px">'+
     '<img id="staticImg" width="'+stageW+'" height="'+stageH+
     '" alt="" draggable="false"></div>';
-  fetch(staticImgSrc(portrait)).then(r=>r.ok?r.text():"").then(b64=>{
-    const im=$("#staticImg");
-    if(im&&b64)im.src="data:image/png;base64,"+b64.trim();
-  }).catch(()=>{});
+  const simg=$("#staticImg"),ssrc=staticImgSrc(portrait);
+  simg.onerror=()=>{
+    simg.onerror=null;
+    fetch(ssrc+".b64.txt").then(r=>r.ok?r.text():"").then(b64=>{
+      if(b64&&simg.isConnected)simg.src="data:image/png;base64,"+b64.trim();
+    }).catch(()=>{});
+  };
+  simg.src=ssrc;
   stage=$("#staticStage");staticMarkerEls.clear();staticLabelEls=[];staticMetroEls=[];
   const frag=document.createDocumentFragment();
   staticStreetLabels=[];lastCullBand=null;
