@@ -619,6 +619,10 @@ body.zoom-low .mk.metro-place:not(.sel),body.density-dot .mk.metro-place:not(.se
 .metro-chip .mdist{color:var(--muted);font-weight:700;white-space:nowrap;text-align:right}
 .metro-pair{display:inline-grid;justify-items:center;row-gap:1px;width:min(312px,100%);vertical-align:middle}
 .metro-pair .metro-chip{width:100%}
+/* Detail transport: chips hug the left, using the full row width. */
+.row-metro{grid-template-columns:48px 1fr;gap:10px;align-items:center}
+.row-metro .metro-chip,.row-metro .metro-pair{width:100%}
+@media (max-width:760px){.row-metro{grid-template-columns:40px 1fr;gap:8px}.metro-chip{grid-template-columns:36px 40px minmax(0,1fr) 54px;column-gap:4px;font-size:13px;padding-right:8px}.metro-chip .mdist{padding-left:6px}}
 .metro-xfer{color:var(--muted);font-weight:900;line-height:1.1;text-align:center}
 .metro-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:2px 0 12px}
 .metro-legend div{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}

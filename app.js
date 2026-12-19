@@ -2371,7 +2371,7 @@ function fmtHours(h){
     return s;
   }).join("；");
 }
-function row(k,v){return v?'<div class="row"><div class="k">'+esc(k)+'</div><div class="v">'+v+"</div></div>":"";}
+function row(k,v,cls){return v?'<div class="row'+(cls?' '+cls:'')+'"><div class="k">'+esc(k)+'</div><div class="v">'+v+"</div></div>":"";}
 /* Postcard head: one silhouette family for all eight categories —
    layered Minsk skyline (far towers, mid blocks, dark foreground),
    a gold sun/moon disc, sparkles, lit windows; the centre motif is
@@ -2913,7 +2913,7 @@ function renderDetail(p){
   const practical=section(t().practical,procBlock+(practicalRows?'<div class="rows">'+practicalRows+"</div>":"")+funNote);
   const metroChips=metroChipsHTML(p);
   const transportInner='<div class="rows">'+
-    (metroChips?row(t().metro,metroChips):"")+
+    (metroChips?row(t().metro,metroChips,"row-metro"):"")+
     (tr.bus?row(t().bus,esc(lang==="zh"?tr.bus:(BUS_RU[pr.id]||tr.bus))):"")+"</div>";
   const transport=(metroChips||tr.bus)?section(t().transport,transportInner):"";
   const addressNav=section(t().addrNav,
