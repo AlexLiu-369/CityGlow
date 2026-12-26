@@ -79,13 +79,12 @@ Principles · 原则:
 - Pure frontend static site (HTML/CSS/JS): no backend, no database,
   no tracking. 纯前端静态站：无后端、无数据库、无追踪。
 - Basemap: self-hosted PMTiles (OpenStreetMap data, ODbL) rendered
-  with MapLibre GL. The archive is stored base64-encoded in 23 parts,
-  `assets/pmtiles-00.txt` … `assets/pmtiles-22.txt` (the first part is
-  about 2.97 MiB), and reassembled in the browser by `index.html`;
-  any plain static host (including GitHub Pages) can serve it as-is.
-- Mural photographs and the static fallback map images are likewise
-  stored base64-encoded as `assets/*.b64.txt` (41 murals,
-  `assets/mural-min-*.jpg.b64.txt`) and decoded in the browser.
+  with MapLibre GL. The archive is a single binary file,
+  `assets/minsk.pmtiles`, read on demand by byte range, so the
+  browser only downloads the tiles it shows; any plain static host
+  (including GitHub Pages) can serve it as-is.
+- Mural photographs (41) and the static fallback map images are
+  plain image files under `assets/`, loaded on demand.
 - **One city, one map**: the engine hardcodes no city; a new city
   reuses this engine with its own place dataset.
   一城一图：引擎不写死任何城市，新增城市复用引擎、配自己的地点数据。
