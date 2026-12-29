@@ -1814,6 +1814,41 @@ body.perf-phone .panel,body.perf-phone .brand,body.perf-phone .detail{
 .card .addr .metro-chip,.card .addr .metro-pair{flex:0 0 min(312px,100%);margin-top:2px}
 /* Mode bar centred on the screen axis on every end. */
 .modebar{left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:min(360px,calc(100vw - 16px))}
+
+/* Russian layout pass (2026-12-29): longer words get taller,
+   wider capsules and wrap — never squeeze, never truncate.
+   One rule per family so rows keep a single rhythm; the
+   Chinese layout is untouched. */
+body.lang-ru .row{grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+body.lang-ru .rows .row.row-metro{grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center}
+body.lang-ru .row .k{white-space:normal;overflow-wrap:anywhere;line-height:1.4;letter-spacing:.02em;padding-top:2px}
+body.lang-ru .metro-chip{grid-template-columns:38px auto minmax(72px,1fr) auto;border-radius:22px;padding-top:5px;padding-bottom:5px;min-height:36px}
+body.lang-ru .metro-chip .mline{white-space:nowrap;line-height:1.25;text-align:center}
+body.lang-ru .metro-chip .mname{white-space:normal;overflow-wrap:normal;hyphens:auto;line-height:1.3}
+body.lang-ru .cats-head{--allname:6.2em}
+body.lang-ru .cats-head .cname{white-space:normal;line-height:1.25}
+body.lang-ru .chip{height:auto}
+body.lang-ru .chip .cname{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;padding-top:2px;padding-bottom:2px}
+body.lang-ru .results .rr{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+body.lang-ru .card .chead .ctext{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+body.lang-ru .card .chead .hbadge{max-width:70%}
+body.lang-ru .dhead .hbadge{white-space:normal;line-height:1.3;text-align:center}
+body.lang-ru .dhead .catbadge{max-width:62%}
+body.lang-ru .dhead .vbadge{max-width:44%;justify-content:center}
+body.lang-ru .detail .subchip,body.lang-ru .detail .topichip,body.lang-ru .tag{white-space:normal;line-height:1.35;text-align:center;padding-top:4px;padding-bottom:4px}
+body.lang-ru .sortbar{flex-wrap:wrap;border-radius:22px}
+body.lang-ru .sortbar .sortlab{width:100%;padding:4px 10px 0}
+body.lang-ru .sortbar button{flex:1;white-space:normal;line-height:1.3;min-height:40px}
+@media (max-width:760px){
+  body.lang-ru .row{grid-template-columns:88px minmax(0,1fr);gap:10px}
+  body.lang-ru .rows .row.row-metro{grid-template-columns:60px minmax(0,1fr);gap:8px}
+  body.lang-ru .metro-chip{grid-template-columns:34px auto minmax(56px,1fr) auto}
+  body.lang-ru .cats-head{--ic:20px;--allname:auto;--num5:36px;width:max-content;padding:4px 4px 4px 6px;gap:4px;min-height:40px}
+  body.lang-ru .cats-head .cname{width:auto;white-space:nowrap}
+  body.lang-ru .all-main{font-size:12.5px;gap:4px;letter-spacing:0}
+  body.lang-ru .cats-head .n{font-size:11px}
+  body.lang-ru .rail-toggle{width:26px;height:26px;font-size:16px}
+}
 </style>
 <!-- build cg-414c-1224 · palette rev 2026 -->
 </head>
