@@ -12,7 +12,7 @@ bilingual, no account, no login, open and use.
 开箱即用。首站明斯克，收录 **3,097 条经过校验的地点**，中俄双语，
 包括地理信息在内全部精翻。
 
-- 🌐 Live site / 在线使用: https://alexliu-369.github.io/CityGlow/
+- 🌐 Live site / 在线使用: https://cityglow-minsk.pages.dev
 - 👤 Author / maintainer · 作者: Alex Liu — https://github.com/AlexLiu-369
 - 🗺️ Engine repository · 引擎仓: https://github.com/AlexLiu-369/CityGlow
 
@@ -78,13 +78,16 @@ Principles · 原则:
 
 ## Architecture · 架构
 
-- Pure frontend static site (HTML/CSS/JS): no backend, no database,
-  no tracking. 纯前端静态站：无后端、无数据库、无追踪。
+- Hosted on Cloudflare Pages (the sole live site); basemap archive
+  served from Cloudflare R2. An anonymous click counter records only
+  aggregate place-card opens (no identity, no IP, no cookies).
+  托管于 Cloudflare Pages（唯一主站），底图存 Cloudflare R2；
+  非记名点击计数只存地点详情卡打开的聚合数，不记身份/IP/Cookie。
 - Basemap: self-hosted PMTiles (OpenStreetMap data, ODbL) rendered
   with MapLibre GL. The archive is a single binary file,
   `assets/minsk.pmtiles`, read on demand by byte range, so the
-  browser only downloads the tiles it shows; any plain static host
-  (including GitHub Pages) can serve it as-is.
+  browser only downloads the tiles it shows; in production the
+  archive is served from Cloudflare R2 by byte range.
 - Mural photographs (41) and the static fallback map images are
   plain image files under `assets/`, loaded on demand.
 - **One city, one map**: the engine hardcodes no city; a new city

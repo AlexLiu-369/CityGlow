@@ -3,7 +3,7 @@
 // 全量保留：总累计表 + 每日聚合表，不截断、不设窗口。
 //
 // 部署形态：Cloudflare Pages 托管静态站 + Pages Functions/Worker 同域，
-// 前端同源调用 /api/hit，免 CORS。过渡期双跑时旧址跨域调用亦可（CORS 白名单）。
+// 前端同源调用 /api/hit，免 CORS。唯一主站 cityglow-minsk.pages.dev，旧 GitHub Pages 址已下线。
 // 接口：
 //   POST /api/hit   { "id": "min-0001" }        计数 +1（只收地点 id）
 //   GET  /api/stats  Header: Authorization: Bearer <STATS_KEY>
@@ -12,7 +12,7 @@
 //
 // 绑定：D1 数据库 binding 名 DB；密钥环境变量 STATS_KEY（wrangler secret）。
 
-const ALLOWED_ORIGIN = "https://alexliu-369.github.io";
+const ALLOWED_ORIGIN = "https://cityglow-minsk.pages.dev";
 const ID_RE = /^min-\d{4}$/;
 
 // 服务端简单限速：同一 isolate 内滑动窗口，防脚本刷量。
@@ -45,7 +45,7 @@ function minskDate(now = new Date()) {
 }
 
 async function handleHit(request, env, origin) {
-  // 来源校验：同域请求 Origin 为 Pages 域名；过渡期允许旧 GitHub Pages 址。
+  // 来源校验：只接受同域（唯一主站 Pages 域名）请求。
   // 无 Origin 的请求（脚本直刷）直接丢弃。
   const host = new URL(request.url).host;
   const sameOrigin = origin === "https://" + host;

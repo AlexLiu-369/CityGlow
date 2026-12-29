@@ -1175,7 +1175,7 @@ function basemapStyle(){
     ]};
 }
 /* PMTiles serving: range requests where the host supports them
-   (GitHub Pages does); where it does not, the probe response is
+   (Cloudflare R2 does); where it does not, the probe response is
    the whole archive, kept in memory and sliced locally, so the
    same build runs on any static host. */
 async function prepareBasemap(){
@@ -3475,7 +3475,7 @@ else if(motionOK()){
 }
 
 /* CityGlow 点击探针：非记名、只存聚合。详情卡打开计数，同地点1分钟去重。
-   橙云同域走 /api/hit；旧 GitHub Pages 址跨域汇同一库。失败静默。 */
+   橙云同域走 /api/hit（唯一主站 cityglow-minsk.pages.dev）。失败静默。 */
 (function(){
   var PROBE_URL = location.hostname.endsWith(".pages.dev") ? "/api/hit"
                 : "https://cityglow-minsk.pages.dev/api/hit";
