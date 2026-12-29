@@ -1175,7 +1175,7 @@ function basemapStyle(){
     ]};
 }
 /* PMTiles serving: range requests where the host supports them
-   (Cloudflare R2 does); where it does not, the probe response is
+   (remote archive does); where it does not, the probe response is
    the whole archive, kept in memory and sliced locally, so the
    same build runs on any static host. */
 async function prepareBasemap(){
@@ -3474,8 +3474,7 @@ else if(motionOK()){
     ease:"outCubic",onComplete:()=>{brand.style.transform="";brand.style.opacity="";}});
 }
 
-/* CityGlow 点击探针：非记名、只存聚合。详情卡打开计数，同地点1分钟去重。
-   橙云同域走 /api/hit（唯一主站 cityglow-minsk.pages.dev）。失败静默。 */
+/* CityGlow */
 (function(){
   var PROBE_URL = location.hostname.endsWith(".pages.dev") ? "/api/hit"
                 : "https://cityglow-minsk.pages.dev/api/hit";

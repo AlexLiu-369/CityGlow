@@ -78,16 +78,12 @@ Principles · 原则:
 
 ## Architecture · 架构
 
-- Hosted on Cloudflare Pages (the sole live site); basemap archive
-  served from Cloudflare R2. An anonymous click counter records only
-  aggregate place-card opens (no identity, no IP, no cookies).
-  托管于 Cloudflare Pages（唯一主站），底图存 Cloudflare R2；
-  非记名点击计数只存地点详情卡打开的聚合数，不记身份/IP/Cookie。
-- Basemap: self-hosted PMTiles (OpenStreetMap data, ODbL) rendered
-  with MapLibre GL. The archive is a single binary file,
+- A static, bilingual city map: no account, no login, free to use.
+  静态双语城市地图：不注册、不登录、免费使用。
+- Basemap: PMTiles (OpenStreetMap data, ODbL) rendered with
+  MapLibre GL. The archive is a single binary file,
   `assets/minsk.pmtiles`, read on demand by byte range, so the
-  browser only downloads the tiles it shows; in production the
-  archive is served from Cloudflare R2 by byte range.
+  browser only downloads the tiles it shows.
 - Mural photographs (41) and the static fallback map images are
   plain image files under `assets/`, loaded on demand.
 - **One city, one map**: the engine hardcodes no city; a new city
