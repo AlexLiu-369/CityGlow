@@ -38,9 +38,11 @@ Principles · 原则:
   拆除信息墙：核实才写，未核实留空，绝不猜测。
 - **No funnel** — no accounts, no ads, no paid ranking.
   不引流：无账号、无广告、无付费排名。
-- **Open source** — this engine is open source (AGPL-3.0); place-data
-  corrections are taken in this repository's Issues.
-  开源开放：引擎开源（AGPL-3.0），地点数据纠错在本仓 Issues 受理。
+- **Free to use, noncommercial licence** — the hosted page is free for
+  everyone; code is PolyForm Noncommercial 1.0.0, curated data is
+  CC BY-NC-ND 4.0. Place-data corrections are taken in Issues.
+  免费使用，非商业许可：页面人人免费；代码为 PolyForm 非商业许可，
+  汇编数据为 CC BY-NC-ND 4.0，地点数据纠错在本仓 Issues 受理。
 
 ## Features · 功能
 
@@ -111,8 +113,10 @@ a checkable source.
 
 ## Licence · 许可
 
-- Code 代码: GNU AGPL-3.0 (see [LICENSE](LICENSE)).
-- Curated place data 精选地点数据: CC BY-NC-SA 4.0.
+- Code 代码: PolyForm Noncommercial 1.0.0 (see [LICENSE](LICENSE)) —
+  noncommercial use only; commercial use needs prior written permission.
+- Curated place data 汇编地点数据: CC BY-NC-ND 4.0
+  (see [DATA-LICENSE.md](DATA-LICENSE.md)).
 - Basemap data 底图数据: © OpenStreetMap contributors, ODbL.
 - Brand 品牌: "CityGlow / 城市光标 / Минск·Светоград" name and badge
   are reserved (see [TRADEMARK.md](TRADEMARK.md)); forks must rename.
