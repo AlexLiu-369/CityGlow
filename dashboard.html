@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市光标 · 点击热度后台</title>
+<style>
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#14100e;color:#f3e9dc}
+  header{padding:20px 24px;border-bottom:1px solid #3a2f28}
+  h1{font-size:20px;margin:0 0 4px} .sub{color:#b8a58f;font-size:13px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;padding:16px 24px;align-items:center}
+  input,button,select{background:#221a15;color:#f3e9dc;border:1px solid #4a3a2e;border-radius:8px;padding:8px 12px;font-size:14px}
+  button{cursor:pointer;background:#8c2b2b;border-color:#8c2b2b}
+  main{padding:0 24px 40px;display:grid;gap:24px}
+  .cards{display:flex;gap:12px;flex-wrap:wrap}
+  .card{background:#221a15;border:1px solid #3a2f28;border-radius:12px;padding:14px 18px;min-width:140px}
+  .card b{font-size:24px;display:block} .card span{color:#b8a58f;font-size:12px}
+  section h2{font-size:16px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 10px;border-bottom:1px solid #2c231c;text-align:left}
+  th{color:#b8a58f;font-weight:600} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .bar-cell{position:relative;min-width:120px}
+  .bar-fill{position:absolute;left:0;top:20%;height:60%;background:#8c2b2b;border-radius:4px;opacity:.55}
+  .err{color:#ff9c9c}
+</style>
+</head>
+<body>
+<header>
+  <h1>明斯克 · 城市光标 — 点击热度后台</h1>
+  <div class="sub">非记名聚合数据 · 全量保留 · 仅卓卓可见（密钥校验）</div>
+</header>
+<div class="bar">
+  <input id="api" size="42" placeholder="接口地址，如 /api/stats 或 https://xxx.workers.dev/stats">
+  <input id="key" type="password" size="24" placeholder="后台密钥 STATS_KEY">
+  <button id="load">加载全量数据</button>
+  <select id="catFilter"><option value="">全部分类</option></select>
+  <span id="msg"></span>
+</div>
+<main>
+  <div class="cards" id="cards"></div>
+  <section><h2>分类热度</h2><table id="catTable"><thead><tr><th>分类</th><th class="n">总点击</th><th class="n">被点地点</th><th>占比</th></tr></thead><tbody></tbody></table></section>
+  <section><h2>地点总榜（全量累计）</h2><table id="rankTable"><thead><tr><th class="n">#</th><th>地点</th><th>分类</th><th>子类</th><th class="n">总点击</th><th>热度</th></tr></thead><tbody></tbody></table></section>
+  <section><h2>每日趋势（全量）</h2><table id="dayTable"><thead><tr><th>日期</th><th class="n">当日点击</th><th class="n">当日被点地点</th><th>量</th></tr></thead><tbody></tbody></table></section>
+</main>
+<script>
+const CATS={food:"餐饮",stay:"住宿",transit:"交通",visit:"游览",shop:"购物",fun:"娱乐",study:"学校",admin:"办事"};
+let PLACES={}, DATA=null;
+const $=s=>document.querySelector(s);
+// 默认同域接口（Pages + Worker 同域时）；本地打开可改填 workers.dev 地址
+$("#api").value = location.protocol.startsWith("http") ? "/api/stats" : "";
+fetch("places-map.json").then(r=>r.json()).then(m=>{PLACES=m;}).catch(()=>{});
+const sel=$("#catFilter");
+Object.entries(CATS).forEach(([id,zh])=>{const o=document.createElement("option");o.value=id;o.textContent=zh;sel.appendChild(o);});
+sel.onchange=()=>DATA&&render();
+
+$("#load").onclick=async()=>{
+  const msg=$("#msg"); msg.textContent="加载中…"; msg.className="";
+  try{
+    const r=await fetch($("#api").value.trim(),{headers:{Authorization:"Bearer "+$("#key").value}});
+    if(!r.ok) throw new Error("HTTP "+r.status+(r.status===401?"（密钥不对）":""));
+    DATA=await r.json(); msg.textContent="已加载 "+new Date(DATA.generated_at).toLocaleString(); render();
+  }catch(e){ msg.textContent="失败："+e.message; msg.className="err"; }
+};
+
+function render(){
+  const {meta,totals,daily}=DATA, cat=sel.value;
+  const rows=totals.filter(t=>!cat||(PLACES[t.id]&&PLACES[t.id].cat===cat));
+  $("#cards").innerHTML=[
+    [meta.total_hits||0,"全量总点击"],[meta.places_hit||0,"被点地点数"],
+    [meta.first_day||"—","数据起始日"],[meta.last_day||"—","最新日期"],
+  ].map(([v,l])=>`<div class="card"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const byCat={};
+  totals.forEach(t=>{const c=(PLACES[t.id]||{}).cat||"unknown";
+    byCat[c]=byCat[c]||{hits:0,places:0};byCat[c].hits+=t.hits;byCat[c].places++;});
+  const catRows=Object.entries(byCat).sort((a,b)=>b[1].hits-a[1].hits);
+  const catMax=Math.max(1,...catRows.map(r=>r[1].hits));
+  $("#catTable tbody").innerHTML=catRows.map(([c,v])=>
+    `<tr><td>${CATS[c]||c}</td><td class="n">${v.hits}</td><td class="n">${v.places}</td>
+     <td class="bar-cell"><span class="bar-fill" style="width:${v.hits/catMax*100}%"></span></td></tr>`).join("");
+
+  const max=Math.max(1,...rows.map(r=>r.hits));
+  $("#rankTable tbody").innerHTML=rows.slice(0,300).map((t,i)=>{const p=PLACES[t.id]||{};
+    return `<tr><td class="n">${i+1}</td><td>${p.zh||t.id}</td><td>${CATS[p.cat]||""}</td><td>${p.sub||""}</td>
+     <td class="n">${t.hits}</td><td class="bar-cell"><span class="bar-fill" style="width:${t.hits/max*100}%"></span></td></tr>`;}).join("")
+    +(rows.length>300?`<tr><td colspan="6">…共 ${rows.length} 条，页面显示前 300，全量在接口 JSON 里</td></tr>`:"");
+
+  const byDay={};
+  daily.forEach(d=>{byDay[d.day]=byDay[d.day]||{hits:0,places:0};byDay[d.day].hits+=d.hits;byDay[d.day].places++;});
+  const dayRows=Object.entries(byDay).sort();
+  const dayMax=Math.max(1,...dayRows.map(r=>r[1].hits));
+  $("#dayTable tbody").innerHTML=dayRows.map(([d,v])=>
+    `<tr><td>${d}</td><td class="n">${v.hits}</td><td class="n">${v.places}</td>
+     <td class="bar-cell"><span class="bar-fill" style="width:${v.hits/dayMax*100}%"></span></td></tr>`).join("");
+}
+</script>
+</body>
+</html>

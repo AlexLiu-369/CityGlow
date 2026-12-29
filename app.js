@@ -1078,7 +1078,10 @@ function labelOverlays(){
 }
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveMarkerRecs=[],liveLabelLang=null;
-const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
+/* 底图 53MB 超 Pages 单文件上限，橙云站跨域读 GitHub Pages 底图（Range+CORS 已验） */
+const BASEMAP_URL=location.hostname.endsWith(".pages.dev")
+  ? "https://alexliu-369.github.io/CityGlow/assets/minsk.pmtiles"
+  : new URL("assets/minsk.pmtiles",document.baseURI).href;
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
    names): our staged label layers below draw every name in
@@ -3219,6 +3222,7 @@ function flyTo(p){
 function select(id,opts){
   stopAllGlows();
   selectedId=id;
+  if(window.probeHit)probeHit(id);
   const p=byId(id);if(!p)return;
   renderMarkers(filtered());renderAtlas(filtered(),true);renderDetail(p);
   if(mapHandle)mapHandle.selectPlace(PLACES.findIndex(x=>x.properties.id===id));
@@ -3469,3 +3473,25 @@ else if(motionOK()){
   if(brand)animeLib().animate(brand,{opacity:[0,1],y:[8,0],duration:620,delay:120,
     ease:"outCubic",onComplete:()=>{brand.style.transform="";brand.style.opacity="";}});
 }
+
+/* CityGlow 点击探针：非记名、只存聚合。详情卡打开计数，同地点30分钟去重。
+   橙云同域走 /api/hit；旧 GitHub Pages 址跨域汇同一库。失败静默。 */
+(function(){
+  var PROBE_URL = location.hostname.endsWith(".pages.dev") ? "/api/hit"
+                : "https://cityglow-minsk.pages.dev/api/hit";
+  var WINDOW_MS = 30*60*1000, KEY = "cg-probe-v1";
+  window.probeHit = function(id){
+    try{
+      if(!id) return;
+      var now = Date.now(), seen = {};
+      try{ seen = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ seen={}; }
+      if(seen[id] && now-seen[id] < WINDOW_MS) return;
+      seen[id] = now;
+      for(var k in seen) if(now-seen[k] >= WINDOW_MS) delete seen[k];
+      try{ localStorage.setItem(KEY, JSON.stringify(seen)); }catch(e){}
+      var payload = JSON.stringify({id:id});
+      if(navigator.sendBeacon) navigator.sendBeacon(PROBE_URL, new Blob([payload],{type:"application/json"}));
+      else fetch(PROBE_URL,{method:"POST",body:payload,keepalive:true,headers:{"Content-Type":"application/json"}}).catch(function(){});
+    }catch(e){}
+  };
+})();
