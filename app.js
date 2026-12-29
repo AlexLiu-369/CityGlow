@@ -1078,9 +1078,9 @@ function labelOverlays(){
 }
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveMarkerRecs=[],liveLabelLang=null;
-/* 底图 53MB 超 Pages 单文件上限，橙云站跨域读 GitHub Pages 底图（Range+CORS 已验） */
+/* 底图 53MB 超 Pages 单文件上限，存橙云 R2（Range+CORS），橙云站跨域读 R2 */
 const BASEMAP_URL=location.hostname.endsWith(".pages.dev")
-  ? "https://alexliu-369.github.io/CityGlow/assets/minsk.pmtiles"
+  ? "https://pub-2cf6faceaff34c38a5a741cebb0a3788.r2.dev/minsk.pmtiles"
   : new URL("assets/minsk.pmtiles",document.baseURI).href;
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
@@ -3474,12 +3474,12 @@ else if(motionOK()){
     ease:"outCubic",onComplete:()=>{brand.style.transform="";brand.style.opacity="";}});
 }
 
-/* CityGlow 点击探针：非记名、只存聚合。详情卡打开计数，同地点30分钟去重。
+/* CityGlow 点击探针：非记名、只存聚合。详情卡打开计数，同地点1分钟去重。
    橙云同域走 /api/hit；旧 GitHub Pages 址跨域汇同一库。失败静默。 */
 (function(){
   var PROBE_URL = location.hostname.endsWith(".pages.dev") ? "/api/hit"
                 : "https://cityglow-minsk.pages.dev/api/hit";
-  var WINDOW_MS = 30*60*1000, KEY = "cg-probe-v1";
+  var WINDOW_MS = 60*1000, KEY = "cg-probe-v1";
   window.probeHit = function(id){
     try{
       if(!id) return;
