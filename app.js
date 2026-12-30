@@ -629,6 +629,7 @@ let metroLayerFull=false,metroVisibleNames=new Set(),metroDupNames=new Set();
    zoom differ. */
 let staticZoom=13,liveZoom=HOME.zoom,densityMode="cluster";
 let lastDensityMode=null,lastDensityBand=null,clusters=[],clusterHidden=new Set();
+let densityTimer=null,laneW=0,laneH=0;
 let staticClustersEl=null;
 /* ---- 同楼扇形错开： co-located fan-out ----
    41 groups share exact coordinates (85 places) and 227 groups sit
@@ -860,8 +861,9 @@ function setZoomVars(z,path){
      zoom steps instead of every pan frame. */
   const zq=PERF_PHONE?Math.round(z*20)/20:z;
   if(setZoomVars._zq!==zq){setZoomVars._zq=zq;
-    document.body.style.setProperty("--z",zq.toFixed(3));
-    document.body.style.setProperty("--fs",labelFs(zq).toFixed(3));}
+    const mapEl=$("#map");
+    mapEl.style.setProperty("--z",zq.toFixed(3));
+    mapEl.style.setProperty("--fs",labelFs(zq).toFixed(3));}
   document.body.classList.toggle("zoom-low",z<12.05);
   document.body.classList.toggle("zoom-far",z<10.6);
   document.body.classList.toggle("zoom-mid",z>=14.0);
@@ -1223,7 +1225,7 @@ let lastMarkerSync=0;
 function syncLiveMarkers(force){
   if(!PERF_PHONE||!liveMap||!liveMarkerRecs.length)return;
   const now=Date.now();
-  if(!force&&now-lastMarkerSync<220)return;
+  if(!force&&now-lastMarkerSync<450)return;
   lastMarkerSync=now;
   const b=liveMap.getBounds(),padX=(b.getEast()-b.getWest())*.45,
         padY=(b.getNorth()-b.getSouth())*.45;
@@ -1232,7 +1234,19 @@ function syncLiveMarkers(force){
   for(const r of liveMarkerRecs){
     const want=visibleIds.has(r.id)&&!clusterHidden.has(r.id)&&
       (r.id===selectedId||(r.lng>=w&&r.lng<=e&&r.lat>=so&&r.lat<=n));
-    if(want&&!r.added){r.el.firstChild.classList.toggle("sel",r.id===selectedId);
+    if(want&&!r.added){
+      if(!r.el){
+        const pp0=byId(r.id);if(!pp0)continue;
+        r.el=makeMarkerEl(pp0,r.id===selectedId);
+        liveMarkerEls.set(r.id,r.el.firstChild);
+        const wrap=document.createElement("div");
+        wrap.style.pointerEvents="none";wrap.appendChild(r.el);
+        r.m=new maplibregl.Marker({element:wrap,anchor:"bottom",
+          rotationAlignment:"viewport",pitchAlignment:"viewport"})
+          .setLngLat([r.lng,r.lat]);
+        liveMarkers.push(r.m);
+      }
+      r.el.firstChild.classList.toggle("sel",r.id===selectedId);
       /* Culled discs miss renderMarkers sweeps: refresh the label
          (language/name) before reattaching. */
       const pp=byId(r.id),lbl=r.el.querySelector(".lbl");
@@ -1329,6 +1343,13 @@ function createLiveMap(){
       else m.addTo(liveMap);
     };
     for(const p of PLACES){
+      if(PERF_PHONE){
+        /* Phone: marker elements are created on first entering the
+           viewport (syncLiveMarkers), not 3097 up front. */
+        liveMarkerRecs.push({m:null,el:null,id:p.properties.id,
+          lng:p.geometry.coordinates[0],lat:p.geometry.coordinates[1],added:false});
+        continue;
+      }
       const el=makeMarkerEl(p,p.properties.id===selectedId);
       liveMarkerEls.set(p.properties.id,el.firstChild);
       el.style.display=visibleIds.has(p.properties.id)?"block":"none";
@@ -1342,6 +1363,17 @@ function createLiveMap(){
     liveReady=true;
     renderMarkers(filtered());
     mapLive=true;document.body.classList.add("map-live");
+    if(PERF_PHONE&&stage){
+      /* The hidden static stage carries ~46k DOM nodes (3097 markers
+         with SVG icons + labels); every zoom style change recalced
+         the whole tree — the S23 drag/pinch stutter. Live map has
+         proven itself, so drop the static DOM; showStaticFallback
+         rebuilds it on demand if the live map ever fails. */
+      $("#staticMap").innerHTML="";
+      stage=null;staticClustersEl=null;
+      staticMarkerEls.clear();staticLabelEls=[];staticMetroEls=[];
+      staticStreetLabels=[];lastCullBand=null;
+    }
     /* The container was display:none while the map was created, so
        its first measure can be stale (half-screen canvas reports):
        force a resize once it is actually on screen, and again after
@@ -1594,7 +1626,8 @@ function clampView(){
      the basemap into a floating rectangle on the green stage
      background, with off-image clusters/labels stranded around it
      (the "地图崩了" report). The basemap now always fills the screen. */
-  view.s=Math.min(Math.max(view.s,coverS),coverS*6);
+  const minS=(innerWidth<=600&&innerHeight>innerWidth)?coverS*1.08:coverS;
+  view.s=Math.min(Math.max(view.s,minS),coverS*6);
   /* Turned stage: the north-up edge clamps would yank the map;
      pan freely and let the compass bring it home. */
   if(Math.abs(norm180(view.r||0))>0.01)return;
@@ -1618,11 +1651,12 @@ function fitStatic(animate){
   coverS=Math.max(innerWidth/stageW,innerHeight/stageH);
   /* Same eastward nudge as HOME on portrait screens (where the stage
      is wider than the viewport): markers clear the tool lane. */
-  const slack=Math.max(0,(stageW*coverS-innerWidth)/2);
-  const x=(innerWidth-stageW*coverS)/2-Math.min(innerWidth<=600?88:60,slack),
-        y=(innerHeight-stageH*coverS)/2;
-  if(animate)animateView(x,y,coverS);
-  else{view={x:x,y:y,s:coverS,r:view.r||0};applyView();}
+  const fitS=(innerWidth<=600&&innerHeight>innerWidth)?coverS*1.18:coverS;
+  const slack=Math.max(0,(stageW*fitS-innerWidth)/2);
+  const x=(innerWidth-stageW*fitS)/2-Math.min(innerWidth<=600?88:60,slack),
+        y=(innerHeight-stageH*fitS)/2;
+  if(animate)animateView(x,y,fitS);
+  else{view={x:x,y:y,s:fitS,r:view.r||0};applyView();}
 }
 function zoomStaticBy(f,cx,cy){
   const ns=Math.min(Math.max(view.s*f,coverS),coverS*6);
@@ -1638,7 +1672,8 @@ function staticImgSrc(portrait){
      must never paint alternative text over the map corner. */
   return "assets/minsk-map"+(portrait?"-portrait":"")+"-nolabels.png";
 }
-function buildStatic(){
+let staticLight=false;
+function buildStatic(full){
   const portrait=innerHeight>innerWidth;
   stageW=portrait?1000:1600;stageH=portrait?1600:1000;
   $("#staticMap").innerHTML='<div class="static-stage" id="staticStage" style="width:'+stageW+"px;height:"+stageH+'px">'+
@@ -1655,6 +1690,18 @@ function buildStatic(){
   stage=$("#staticStage");staticMarkerEls.clear();staticLabelEls=[];staticMetroEls=[];
   const frag=document.createDocumentFragment();
   staticStreetLabels=[];lastCullBand=null;
+  /* Phone first paint: image + cluster bubbles only. Building 3097
+     marker/label nodes up front froze startup for seconds, and the
+     live map replaces this stage moments later anyway. The full
+     stage builds on demand in showStaticFallback. */
+  staticLight=PERF_PHONE&&!full&&!mapFailed;
+  if(staticLight){
+    staticClustersEl=document.createElement("div");
+    frag.appendChild(staticClustersEl);
+    stage.appendChild(frag);
+    fitStatic(false);attachStaticHandlers();renderMarkers(filtered());
+    return;
+  }
   for(const l of LABELS){
     const el=makeLabelEl(l);
     const pos=project(l.lon,l.lat);
@@ -1722,7 +1769,7 @@ function showStaticFallback(){
   document.body.classList.remove("map-live");document.body.classList.add("map-static");
   if(mapHandle){try{mapHandle.destroy();}catch(e){}mapHandle=null;}
   $("#liveMap").innerHTML="";
-  if(!stage)buildStatic();
+  if(!stage||staticLight)buildStatic(true);
   if(Math.abs(norm180((view.r||0)-mapBearing))>0.01)
     rotateStaticTo(mapBearing,false);
   else{updateCompass(view.r||0);refreshFan();}
@@ -2077,7 +2124,7 @@ function clusterSize(n){
      气泡小一号）: same count hierarchy, ~30% less diameter than
      desktop, so the field and the shrunken right-hand tool
      column stop swallowing each other. */
-  if(innerWidth<=600)return n<10?22:n<50?27:n<200?31:n<1000?37:40;
+  if(PERF_PHONE)return n<10?22:n<50?27:n<200?31:n<1000?37:40;
   return n<10?32:n<50?40:n<200?48:n<1000?56:62;
 }
 function renderClusters(pop){
@@ -2086,10 +2133,10 @@ function renderClusters(pop){
     return '<div class="cluster'+tier+(pop?" pop":"")+'" data-ci="'+i+'" style="width:'+sz+'px;height:'+sz+'px'+
       (pop?";animation-delay:"+Math.min(i*18,360)+"ms":"")+'" title="'+
       esc(t().clusterLab(c.n))+'">'+c.n+"</div>";}).join("");
-  if(staticClustersEl){staticClustersEl.innerHTML=html;
+  if(staticClustersEl&&(!PERF_PHONE||!mapLive)){staticClustersEl.innerHTML=html;
     positionStaticClusters();}
   const live=$("#liveClusters");
-  if(live){live.innerHTML=html;positionLiveClusters();}
+  if(live&&(!PERF_PHONE||mapLive)){live.innerHTML=html;positionLiveClusters();}
 }
 /* Phone control-lane avoidance （设计规范：工具列缩小避气泡）: an
    aggregate bubble is not a precise pin, so on phone portrait a
@@ -2103,8 +2150,8 @@ function renderClusters(pop){
    creep back under a control. Desktop/tablet/landscape keep
    exact geographic positions. */
 function avoidLanes(x,y,r){
-  if(innerWidth>600||innerHeight<=innerWidth)return[x,y];
-  const W=innerWidth,H=innerHeight;
+  const W=laneW||innerWidth,H=laneH||innerHeight;
+  if(W>600||H<=W)return[x,y];
   const lanes=[
     {x0:W-50,y0:H-300,x1:W+60,y1:H+60,dir:"left"},
     {x0:-60,y0:H-68,x1:W+60,y1:H+60,dir:"up"},
@@ -2121,6 +2168,7 @@ function avoidLanes(x,y,r){
 }
 function positionStaticClusters(){
   if(!staticClustersEl||!clusters.length||!stage)return;
+  laneW=innerWidth;laneH=innerHeight;
   [...staticClustersEl.children].forEach((el,i)=>{
     const c=clusters[i];if(!c)return;
     const pt=project(c.lng,c.lat),r=clusterSize(c.n)/2+4;
@@ -2136,12 +2184,15 @@ function positionStaticClusters(){
 function positionLiveClusters(){
   const live=$("#liveClusters");
   if(!live||!clusters.length)return;
+  laneW=innerWidth;laneH=innerHeight;
   [...live.children].forEach((el,i)=>{const c=clusters[i];if(!c)return;
     /* True projection, so bubbles ride the map while it turns. */
     const pt=liveMap?liveMap.project([c.lng,c.lat])
       :{x:innerWidth/2,y:innerHeight/2};
     const[ax,ay]=avoidLanes(pt.x,pt.y,clusterSize(c.n)/2+4);
-    el.style.left=ax+"px";el.style.top=ay+"px";});
+    if(PERF_PHONE){el.style.left="0px";el.style.top="0px";
+      el.style.translate=ax+"px "+ay+"px";}
+    else{el.style.left=ax+"px";el.style.top=ay+"px";}});
 }
 function clusterZoom(c){
   if(!c)return;
@@ -2163,6 +2214,17 @@ function applyDensity(force){
   document.body.classList.toggle("density-dot",mode!=="icon");
   const band=Math.floor(z*4);
   if(!force&&mode===lastDensityMode&&band===lastDensityBand)return;
+  /* Phone pinch: a band crossing every 0.25 zoom rebuilt clusters over
+     all 3097 places and swept 6000+ marker nodes mid-gesture — the
+     S23 zoom stutter. Same-mode band rebuilds wait for the gesture to
+     settle (bubbles still ride the map via positionLiveClusters);
+     mode changes and forced rebuilds stay immediate. */
+  if(PERF_PHONE&&!force&&mode===lastDensityMode){
+    clearTimeout(densityTimer);
+    densityTimer=setTimeout(()=>{densityTimer=null;applyDensity(true);},280);
+    return;
+  }
+  clearTimeout(densityTimer);densityTimer=null;
   lastDensityMode=mode;lastDensityBand=band;
   clusterHidden=new Set();clusters=[];
   if(mode==="cluster"){
@@ -2213,7 +2275,8 @@ function applyDensity(force){
   }
   computeFanOffsets(mode,z);
   renderClusters(mode==="cluster"&&prevMode&&prevMode!=="cluster");
-  document.querySelectorAll("#liveMap .mk-wrap,#staticMap .mk-wrap").forEach(el=>{
+  document.querySelectorAll(PERF_PHONE?(mapLive?"#liveMap .mk-wrap":"#staticMap .mk-wrap")
+      :"#liveMap .mk-wrap,#staticMap .mk-wrap").forEach(el=>{
     const id=el.dataset.id;if(!id)return;
     const show=visibleIds.has(id)&&!clusterHidden.has(id)&&!el.dataset.offmap;
     const d=show?"block":"none";
@@ -2392,6 +2455,7 @@ function cardHTML(p){
       "</span></span></button>";
 }
 function renderAtlas(list,keepShown){
+  if(PERF_PHONE&&typeof mode!=="undefined"&&mode!=="atlas")return;
   if(!keepShown)atlasShown=96;
   const fl=filterLabel(),fd=filterDesc();
   $("#atlasTitle").textContent=fl||t().atlasTitle;
@@ -3377,7 +3441,8 @@ function setMode(m){
   $("#modeMap").classList.toggle("on",m==="map");
   $("#modeAtlas").classList.toggle("on",m==="atlas");
   if(m==="map"&&stage)applyView();
-  if(m==="atlas")cardRise([...document.querySelectorAll("#grid .card")].slice(0,24));
+  if(m==="atlas"){renderAtlas(filtered(),true);
+    cardRise([...document.querySelectorAll("#grid .card")].slice(0,24));}
 }
 $("#modeMap").onclick=()=>setMode("map");
 $("#modeAtlas").onclick=()=>setMode("atlas");
