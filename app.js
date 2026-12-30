@@ -1078,10 +1078,12 @@ function labelOverlays(){
 }
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveMarkerRecs=[],liveLabelLang=null;
-/* 底图 53MB 超 Pages 单文件上限，存橙云 R2（Range+CORS），橙云站跨域读 R2 */
-const BASEMAP_URL=(location.hostname.endsWith(".pages.dev")||location.hostname.endsWith("atlasty.city")) /* pages.dev 备用门牌 */
-  ? "https://pub-2cf6faceaff34c38a5a741cebb0a3788.r2.dev/minsk.pmtiles"
-  : new URL("assets/minsk.pmtiles",document.baseURI).href;
+/* 底图 53MB 超 Pages 单文件上限，存橙云 R2，由同域 Worker 在
+   /assets/minsk.pmtiles 以 Range 读出（2026-12-30 修：此前跨域读
+   r2.dev 公开址，其 CORS 白名单没有 atlasty.city，新域名上活地图
+   起不来、只能落静态图）。同域相对址对主站、www、pages.dev
+   备用门牌与本地静态服务一律成立，不再依赖任何跨域白名单。 */
+const BASEMAP_URL=new URL("assets/minsk.pmtiles",document.baseURI).href;
 /* Basemap style, authored for the OpenMapTiles schema in
    minsk.pmtiles. No symbol layers at all (no POI, no baked-in
    names): our staged label layers below draw every name in
@@ -1340,6 +1342,12 @@ function createLiveMap(){
     liveReady=true;
     renderMarkers(filtered());
     mapLive=true;document.body.classList.add("map-live");
+    /* The container was display:none while the map was created, so
+       its first measure can be stale (half-screen canvas reports):
+       force a resize once it is actually on screen, and again after
+       mobile browser chrome settles. */
+    requestAnimationFrame(()=>{if(liveMap)liveMap.resize();});
+    setTimeout(()=>{if(liveMap)liveMap.resize();},350);
     refreshFan();
     if(pendingFly){
       const p=pendingFly;pendingFly=null;
@@ -1590,13 +1598,13 @@ function clampView(){
   /* Turned stage: the north-up edge clamps would yank the map;
      pan freely and let the compass bring it home. */
   if(Math.abs(norm180(view.r||0))>0.01)return;
-  /* Right/bottom edges may not enter the screen (no blank strip there),
-     but the top/left may slide in up to 150px: a category whose markers
-     sit near the static image's top edge (e.g. Zhdanovichi station) needs
-     that headroom or its marker hides under the header UI. The strip
-     shows #staticMap's park-green background, matching the image edge. */
-  const xLo=Math.min(0,innerWidth-stageW*view.s),xHi=Math.max(150,innerWidth-stageW*view.s);
-  const yLo=Math.min(0,innerHeight-stageH*view.s),yHi=Math.max(150,innerHeight-stageH*view.s);
+  /* No edge may enter the screen: the stage always covers the
+     viewport, no blank strip on any side (2026-12-30: the old
+     150px top/left headroom let a pan strand the map in the
+     right half over the park-green background — the half-screen
+     report. Header clearance is fitStatic's job, not the clamp's). */
+  const xLo=Math.min(0,innerWidth-stageW*view.s),xHi=Math.max(0,innerWidth-stageW*view.s);
+  const yLo=Math.min(0,innerHeight-stageH*view.s),yHi=Math.max(0,innerHeight-stageH*view.s);
   view.x=Math.min(Math.max(view.x,xLo),xHi);
   view.y=Math.min(Math.max(view.y,yLo),yHi);
 }
@@ -1851,15 +1859,29 @@ $("#locateBtn").onclick=()=>{
   },()=>toast(t().locateFail),{timeout:9000,maximumAge:60000});
 };
 let resizeTimer;
-addEventListener("resize",()=>{
+function onViewportResize(){
+  if(liveMap)liveMap.resize();
   clearTimeout(resizeTimer);
   resizeTimer=setTimeout(()=>{
     if(!stage)return;
     const portrait=innerHeight>innerWidth;
     if(portrait!==(stageW<stageH))buildStatic();
-    else{coverS=Math.max(innerWidth/stageW,innerHeight/stageH);clampView();applyView();refreshFan();}
+    else{
+      const atCover=Math.abs(view.s-coverS)<0.001;
+      coverS=Math.max(innerWidth/stageW,innerHeight/stageH);
+      /* Untouched home view refits to the new viewport (mobile
+         chrome show/hide, rotation within one orientation);
+         a zoomed/panned view only re-clamps so it never strands
+         a blank strip. */
+      if(atCover&&Math.abs(norm180(view.r||0))<0.01)fitStatic(false);
+      else{clampView();applyView();}
+      refreshFan();
+    }
   },180);
-});
+}
+addEventListener("resize",onViewportResize);
+addEventListener("orientationchange",onViewportResize);
+if(window.visualViewport)visualViewport.addEventListener("resize",onViewportResize);
 buildStatic();
 mountLive();
 /* Live zoom/centre sync rides the map's own move events (see
