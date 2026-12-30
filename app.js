@@ -1079,7 +1079,7 @@ function labelOverlays(){
 /* --- live map: MapLibre GL + self-hosted PMTiles basemap --- */
 let liveMap=null,liveReady=false,liveInitStarted=false,liveMarkers=[],liveMarkerRecs=[],liveLabelLang=null;
 /* 底图 53MB 超 Pages 单文件上限，存橙云 R2（Range+CORS），橙云站跨域读 R2 */
-const BASEMAP_URL=location.hostname.endsWith(".pages.dev")
+const BASEMAP_URL=(location.hostname.endsWith(".pages.dev")||location.hostname.endsWith("atlasty.city")) /* pages.dev 备用门牌 */
   ? "https://pub-2cf6faceaff34c38a5a741cebb0a3788.r2.dev/minsk.pmtiles"
   : new URL("assets/minsk.pmtiles",document.baseURI).href;
 /* Basemap style, authored for the OpenMapTiles schema in
@@ -3476,8 +3476,8 @@ else if(motionOK()){
 
 /* CityGlow */
 (function(){
-  var PROBE_URL = location.hostname.endsWith(".pages.dev") ? "/api/hit"
-                : "https://cityglow-minsk.pages.dev/api/hit";
+  var PROBE_URL = (location.hostname.endsWith(".pages.dev")||location.hostname.endsWith("atlasty.city")) ? "/api/hit" /* pages.dev 备用门牌 */
+                : "https://atlasty.city/api/hit";
   var WINDOW_MS = 60*1000, KEY = "cg-probe-v1";
   window.probeHit = function(id){
     try{

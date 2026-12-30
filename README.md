@@ -12,7 +12,7 @@ bilingual, no account, no login, open and use.
 开箱即用。首站明斯克，收录 **3,097 条经过校验的地点**，中俄双语，
 包括地理信息在内全部精翻。
 
-- 🌐 Live site / 在线使用: https://cityglow-minsk.pages.dev
+- 🌐 Live site / 在线使用: https://atlasty.city
 - 👤 Author / maintainer · 作者: Alex Liu — https://github.com/AlexLiu-369
 - 🗺️ Engine repository · 引擎仓: https://github.com/AlexLiu-369/CityGlow
 
